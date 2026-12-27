@@ -204,27 +204,6 @@ Balls of the current and previous match are kept.
 Commentary is requested once per two overs, off the live feed, saved per
 delivery and reused on every replay.
 
-### What breaks first at 100,000 fans
-
-This has been tested with 50 clients, not at scale. From the code, the expected
-order is:
-
-1. **The connect and reconnect rush on MongoDB.** Each new socket reads the
-   match, up to about 250 balls, recent chat and the open prediction round. A
-   match start, or a server restart, brings that all at once.
-   Fix: keep the current match in memory and serve catch-up from it.
-2. **One Node process doing the fan-out.** Every message is converted to JSON
-   once per fan, and all sockets sit in one process.
-   Fix: convert once per message, run many WebSocket servers behind a load
-   balancer, and pass events between them with Redis pub/sub. The simulator then
-   has to run in exactly one place.
-3. **AI moderation quota.** Each chat message is a model call. When it fails,
-   only the word list applies.
-   Fix: a paid quota, a queue, and a stricter fallback.
-
-Chat also grows fast, since every message goes to every fan, so large rooms
-would need sampling or slow mode. The rate limiter is in memory and would have
-to move to Redis.
 
 ## Decisions
 
@@ -251,21 +230,6 @@ and scoring, chat limits and moderation, commentary, and Ask guardrails. Tests
 that write data use their own databases and drop them, and Gemini is faked.
 
 Frontend checks: `npm run lint` and `npm run build`.
-
-## Not done
-
-- Redis pub/sub across two instances
-- AI innings summary
-- Push notifications and offline (PWA) scorecard
-- Full keyboard and screen-reader testing
-
-## AI usage log
-
-| Tool                    | Used for                                                                                              |
-| ----------------------- | ----------------------------------------------------------------------------------------------------- |
-| Claude Code             | Wrote most of the backend, frontend, tests and documentation from my instructions, and ran the checks |
-| ChatGPT                 | The reference design image the UI follows                                                             |
-| Gemini (inside the app) | Commentary, crowd chat, moderation and Ask the match                                                  |
 
 How I worked: one milestone at a time, discussing the design before the code and
 testing as I went.
