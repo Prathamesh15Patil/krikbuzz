@@ -1,5 +1,7 @@
 import app from "./src/app.js";
 import connectDb from "./src/db/db.js";
+import { runSimulator } from "./src/ingestion/replayScheduler.js";
+import { createMatchHub } from "./src/websocket/matchHub.js";
 import dotenv from "dotenv";
 
 dotenv.config();
@@ -21,8 +23,13 @@ const startServer = async () => {
   }
 
   const port = process.env.PORT || 3001;
-  app.listen(port, () => {
+  const server = app.listen(port, () => {
     console.log(`Server is running on port ${port}`);
+  });
+
+  const hub = createMatchHub(server);
+  runSimulator({
+    onDelivery: (_item, { ball, match }) => hub.publish(ball, match),
   });
 };
 

@@ -1,0 +1,64 @@
+# Krikbuzz Live: Progress
+
+Tracks what is built. The design and requirements are in [plan.md](plan.md).
+
+Last updated: 2026-12-27
+
+## Status by requirement
+
+| Requirement | Status | Still to do |
+|---|---|---|
+| `GET /api/health` | Done | |
+| M1 Auth and roles | Mostly done | Admin-only route to protect (`simulate`) |
+| M2 Live feed and scorecard | Done | |
+| M3 Realtime and reconnect | Built | 50-client test on the live link |
+| M4 Predictions and leaderboard | Models only | Everything else |
+| M5 Fan chat | Not started | |
+| M6 AI commentary and Ask | Not started | |
+| M7 Frontend | Not started | |
+| Deployment | Not started | |
+| README and architecture notes | Not started | |
+
+## Done
+
+- [x] Models: User, Match, Ball, PredictionRound, Prediction
+- [x] Normalizer and replay provider for both fixtures
+- [x] Event processor: sequence numbers, scores, overs, run rate, safe resume
+- [x] Simulator: starts with the server, loops both matches, keeps the
+  previous match
+- [x] Auth: signup, login, logout, current user, admin seed script
+- [x] Matches and balls REST endpoints
+- [x] WebSocket at `/ws` with catch-up by `since`
+- [x] Manual testing of the current build in Postman (2026-12-27)
+
+## Next
+
+1. [ ] Commit the auth, match and WebSocket work
+2. [ ] Chat: `ChatMessage` model, endpoint, rate limit, moderation
+3. [ ] Admin `simulate` (pause and resume)
+4. [ ] Deploy, then run the 50-client test
+5. [ ] Predictions and leaderboard
+6. [ ] AI commentary and Ask the Match
+7. [ ] Frontend
+8. [ ] README and architecture notes
+
+Good to have, after the above: two instances with Redis pub/sub, AI innings
+summary. Bonus: wicket notifications, offline scorecard, voice Ask.
+
+## Open items
+
+- AI provider not chosen yet (needed for chat moderation).
+- The break between matches has not been timed on a running server.
+- `socket.io` is still listed in `backend/package.json` but unused.
+
+## How to run
+
+Run these in `backend`. `.env` needs `MONGO_URI`, `JWT_SECRET` and `PORT`.
+The admin seed also needs `ADMIN_EMAIL` and `ADMIN_PASSWORD`.
+
+| Command | What it does |
+|---|---|
+| `npm start` | API, WebSocket and simulator |
+| `npm test` | All tests (needs MongoDB) |
+| `npm run seed:admin` | Creates or updates the admin account |
+| `node dataFetch.js` | Console replay only; not while the server is running |

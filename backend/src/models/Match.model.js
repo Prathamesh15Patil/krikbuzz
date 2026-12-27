@@ -52,6 +52,11 @@ const matchSchema = new mongoose.Schema(
       type: String,
       required: true,
     },
+    // Its balls are kept, so reconnecting fans can catch up across matches
+    previousCycleId: {
+      type: String,
+      default: null,
+    },
     cycleNumber: {
       type: Number,
       default: 1,

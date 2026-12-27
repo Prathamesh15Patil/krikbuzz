@@ -1,22 +1,10 @@
 // Replays the fixtures into MongoDB and prints them. Stop with Ctrl+C;
 // the next run resumes from the last saved delivery.
 import "dotenv/config";
-import { setTimeout as sleep } from "node:timers/promises";
-import { fileURLToPath } from "node:url";
-import mongoose from "mongoose";
 
 import connectDb from "./src/db/db.js";
-import { prepareMatch, runMatch } from "./src/ingestion/replayScheduler.js";
-import Ball from "./src/models/Ball.model.js";
-import Match from "./src/models/Match.model.js";
+import { runSimulator } from "./src/ingestion/replayScheduler.js";
 import { createReplayProvider } from "./src/providers/replayProvider.js";
-
-// Replay order
-const FILES = ["1529297_rcbVSmi.json", "1529289_gtVSpbks.json"].map((name) =>
-  fileURLToPath(new URL(`../${name}`, import.meta.url)),
-);
-const DELAY_MS = Number(process.env.REPLAY_DELAY_MS ?? 2000);
-const BREAK_MS = DELAY_MS * 10;
 
 const EXTRA_NAMES = {
   wides: "wide",
@@ -41,7 +29,7 @@ const printHeader = (file, match) => {
     );
   }
   console.log("=".repeat(60));
-  if (match.lastSeq) {
+  if (match.status !== "scheduled") {
     console.log(`Resuming after delivery ${match.lastSeq}`);
     console.log(formatScore(match.score[`innings${match.currentInnings}`]));
   }
@@ -89,24 +77,4 @@ const printDelivery = (item, { ball, match }) => {
 };
 
 await connectDb();
-// The unique indexes must exist before the first delivery is saved
-await Promise.all([Match.init(), Ball.init()]);
-
-try {
-  while (true) {
-    const { match, file } = await prepareMatch(FILES);
-    printHeader(file, match);
-    await runMatch({
-      match,
-      file,
-      delayMs: DELAY_MS,
-      onDelivery: printDelivery,
-    });
-    console.log(`\nNext match in ${BREAK_MS / 1000} seconds...`);
-    await sleep(BREAK_MS);
-  }
-} catch (error) {
-  console.error(`Replay stopped: ${error.message}`);
-  process.exitCode = 1;
-  await mongoose.disconnect();
-}
+await runSimulator({ onMatch: printHeader, onDelivery: printDelivery });

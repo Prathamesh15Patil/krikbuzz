@@ -89,14 +89,19 @@ test("plays each fixture in turn, resumes, and cleans up the old cycle", async (
   assert.equal(second.match.cycleNumber, 2);
   assert.notEqual(second.match.cycleId, first.match.cycleId);
   assert.equal(second.match.status, "scheduled");
-  assert.equal(second.match.lastSeq, 0);
+  assert.equal(second.match.lastSeq, 4);
   assert.equal(second.match.score.innings1.runs, 0);
   assert.equal(second.match.completedAt, null);
-  assert.equal(await Ball.countDocuments(), 0);
+  // The finished match stays for reconnecting fans
+  assert.equal(await Ball.countDocuments(), 4);
   assert.equal(await Match.countDocuments(), 1);
 
   await runMatch({ ...second, delayMs: 0, onDelivery: () => {} });
   const third = await prepareMatch(files);
   assert.equal(third.file, files[0]);
   assert.equal(third.match.cycleNumber, 3);
+  assert.equal(third.match.lastSeq, 8);
+  // Only the match before the current one is kept
+  assert.equal(await Ball.countDocuments({ cycleId: first.match.cycleId }), 0);
+  assert.equal(await Ball.countDocuments(), 4);
 });

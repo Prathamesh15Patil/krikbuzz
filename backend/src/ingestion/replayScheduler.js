@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { setTimeout as sleep } from "node:timers/promises";
+import { fileURLToPath } from "node:url";
 
 import Ball from "../models/Ball.model.js";
 import Match from "../models/Match.model.js";
@@ -7,6 +8,13 @@ import Prediction from "../models/Prediction.model.js";
 import PredictionRound from "../models/PredictionRound.model.js";
 import { createReplayProvider } from "../providers/replayProvider.js";
 import { processDelivery } from "./processDelivery.js";
+
+// Replay order
+const FIXTURES = ["1529297_rcbVSmi.json", "1529289_gtVSpbks.json"].map((name) =>
+  fileURLToPath(new URL(`../../../${name}`, import.meta.url)),
+);
+// Short enough that fans never wait 3 seconds for a ball between matches
+const BREAK_MS = 1000;
 
 // Fresh state for the demo match: a new cycle of the given fixture
 const startCycle = async (file, previous) => {
@@ -18,11 +26,11 @@ const startCycle = async (file, previous) => {
     teams,
     venue,
     cycleId: randomUUID(),
+    previousCycleId: previous?.cycleId ?? null,
     cycleNumber: previous ? previous.cycleNumber + 1 : 1,
     status: "scheduled",
     currentInnings: 1,
     score: { innings1: {}, innings2: {} },
-    lastSeq: 0,
     replayState: { inningsIndex: 0, overIndex: 0, deliveryIndex: 0 },
     startedAt: null,
     completedAt: null,
@@ -49,7 +57,10 @@ export const prepareMatch = async (files) => {
   }
 
   // Runs on every start, so a cleanup cut short by a crash is finished here
-  const oldCycles = { matchId: match._id, cycleId: { $ne: match.cycleId } };
+  const oldCycles = {
+    matchId: match._id,
+    cycleId: { $nin: [match.cycleId, match.previousCycleId] },
+  };
   await Promise.all([
     Ball.deleteMany(oldCycles),
     Prediction.deleteMany(oldCycles),
@@ -72,5 +83,25 @@ export const runMatch = async ({ match, file, delayMs, onDelivery }) => {
     );
     if (!outcome.duplicate) onDelivery(item, outcome);
     if (!item.isLastOfMatch) await sleep(delayMs);
+  }
+};
+
+// Loops through the fixtures for ever. After an error it carries on from the
+// last saved delivery.
+export const runSimulator = async ({ onMatch, onDelivery }) => {
+  const delayMs = Number(process.env.REPLAY_DELAY_MS ?? 2000);
+  // The unique indexes must exist before the first delivery is saved
+  await Promise.all([Match.init(), Ball.init()]);
+
+  while (true) {
+    try {
+      const { match, file } = await prepareMatch(FIXTURES);
+      onMatch?.(file, match);
+      await runMatch({ match, file, delayMs, onDelivery });
+      await sleep(Math.min(BREAK_MS, delayMs));
+    } catch (error) {
+      console.error(`Simulator error: ${error.message}`);
+      await sleep(BREAK_MS);
+    }
   }
 };

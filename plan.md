@@ -358,19 +358,12 @@ server-provided authoritative state.
 Done: models reviewed, normalizer, replay provider, event processor and
 score updates, console scheduler with fixture switching.
 
-1.  Simulator fixes (to be done):
-    -   Break between matches under 3 seconds, so no gap is longer than
-        3 seconds for live fans. Currently 20 seconds.
-    -   `seq` continues across cycles instead of restarting at 1, so a
-        reconnect `since` stays valid after a fixture change.
-    -   Keep the previous cycle's balls, predictions and chat until the
-        next cycle has finished. Currently deleted as soon as the next
-        match starts.
-    -   Commit the simulator work (currently uncommitted).
-2.  WebSocket inside the server: broadcast, catch-up by `since`, start the
-    simulator with the server.
-3.  REST: matches, balls, contract tests.
-4.  Authentication and roles, admin `simulate`.
+1.  Done: break between matches under 3 seconds, `seq` continuing across
+    cycles, previous cycle kept.
+2.  Done: WebSocket inside the server with catch-up by `since`; the
+    simulator starts with the server.
+3.  Done: REST matches and balls, with tests.
+4.  Authentication and roles done; admin `simulate` to be built.
 5.  Deploy, and run the 50-client test against the live link.
 6.  Predictions and leaderboard.
 7.  Chat, rate limit and moderation.
