@@ -31,8 +31,8 @@ Last updated: 2026-12-27
 - [x] WebSocket at `/ws` with catch-up by `since`
 - [x] Manual testing of the current build in Postman (2026-12-27)
 - [x] Chat: rate limit, word list and Gemini moderation, live delivery
-- [x] AI commentary and simulated fan chat, one call per over, reused on
-  replay
+- [x] AI commentary and simulated fan chat, one call per two overs,
+  reused on replay
 
 ## Next
 

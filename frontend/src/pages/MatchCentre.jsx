@@ -4,6 +4,7 @@ import LiveChat from "../components/chat/LiveChat.jsx";
 import LeaderboardTable from "../components/leaderboard/LeaderboardTable.jsx";
 import AdminControls from "../components/match/AdminControls.jsx";
 import BallFeed from "../components/match/BallFeed.jsx";
+import CatchUp from "../components/match/CatchUp.jsx";
 import MatchStats from "../components/match/MatchStats.jsx";
 import Scorecard from "../components/match/Scorecard.jsx";
 import PredictPanel from "../components/predict/PredictPanel.jsx";
@@ -31,7 +32,8 @@ function MatchView({ initialTab }) {
           onChange={setTab}
         />
         <div className="card">
-          {tab === "Live" && <BallFeed balls={balls} />}
+          {tab === "Live" &&
+            (live.catchUp ? <CatchUp /> : <BallFeed balls={balls} />)}
           {tab === "Chat" && (
             <>
               <BallFeed balls={balls} limit={3} />

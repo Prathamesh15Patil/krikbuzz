@@ -147,8 +147,9 @@ const playOver = async (cycleId) => {
   for (let seq = 1; seq <= 6; seq += 1) {
     const ball = await makeBall(cycleId, seq);
     await commentator.publish(
-      { isLastOfInnings: false },
-      { ball, match: { sourceMatchId: "1", cycleId } },
+      // One over only, so it is written when the innings ends
+      { isLastOfInnings: seq === 6 },
+      { ball, match: { sourceMatchId: "1", cycleId, teams: ["One", "Two"] } },
     );
   }
   await commentator.idle();

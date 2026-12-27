@@ -13,10 +13,11 @@ const headline = (ball) => {
   return "";
 };
 
-function BallFeed({ balls, limit }) {
+// Latest first, unless the fan is reading through what they missed
+function BallFeed({ balls, limit, oldestFirst = false }) {
   const [shown, setShown] = useState(limit ?? PAGE);
   const overs = new Map(oversOf(balls).map((over) => [over.key, over]));
-  const visible = balls.slice(-shown).reverse();
+  const visible = oldestFirst ? balls : balls.slice(-shown).reverse();
 
   if (!balls.length) {
     return (
@@ -33,20 +34,22 @@ function BallFeed({ balls, limit }) {
           AI commentary for this over arrives when it ends.
         </p>
       )}
-      <ol aria-label="Ball by ball, latest first">
+      <ol aria-label={`Ball by ball, ${oldestFirst ? "oldest" : "latest"} first`}>
         {visible.map((ball, index) => {
           const over = overs.get(`${ball.innings}:${ball.over}`);
-          const isOverEnd =
-            over.legal === 6 && visible[index - 1]?.over !== ball.over;
+          // The summary sits above the over when latest first, else below it
+          const neighbour = visible[oldestFirst ? index + 1 : index - 1];
+          const isOverEnd = over.legal === 6 && neighbour?.over !== ball.over;
+          const summary = isOverEnd && (
+            <p className="my-2 rounded-lg bg-raised px-3 py-1.5 text-xs font-semibold text-muted">
+              End of over {ball.over}: {over.runs} runs
+              {over.wickets > 0 && `, ${over.wickets} wicket(s)`}
+            </p>
+          );
 
           return (
             <li key={ball.seq} className="animate-enter">
-              {isOverEnd && (
-                <p className="my-2 rounded-lg bg-raised px-3 py-1.5 text-xs font-semibold text-muted">
-                  End of over {ball.over}: {over.runs} runs
-                  {over.wickets > 0 && `, ${over.wickets} wicket(s)`}
-                </p>
-              )}
+              {!oldestFirst && summary}
               <div className="flex items-start gap-3 border-b border-line py-3">
                 <span className="w-9 pt-2 text-sm text-muted tabular-nums">
                   {overLabel(ball)}
@@ -67,11 +70,12 @@ function BallFeed({ balls, limit }) {
                   </p>
                 </div>
               </div>
+              {oldestFirst && summary}
             </li>
           );
         })}
       </ol>
-      {!limit && balls.length > shown && (
+      {!limit && !oldestFirst && balls.length > shown && (
         <button
           type="button"
           onClick={() => setShown(shown + PAGE)}

@@ -29,6 +29,7 @@ const match = "/matches/demo";
 export const api = {
   signup: (body) => request("/auth/signup", { body }),
   login: (body) => request("/auth/login", { body }),
+  balls: (since) => request(`${match}/balls?since=${since}`),
   leaderboard: () => request(`${match}/leaderboard`),
   predict: (body, token) => request(`${match}/predictions`, { body, token }),
   chat: (text, token) => request(`${match}/chat`, { body: { text }, token }),

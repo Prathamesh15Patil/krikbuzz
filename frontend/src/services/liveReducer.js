@@ -9,9 +9,15 @@ export const initialLive = {
   round: null,
   leaderboard: null,
   simulator: null,
+  // Last ball seen before the connection dropped
+  leftAt: null,
+  // Set while the fan reads through what they missed
+  catchUp: null,
 };
 
 const CHAT_LIMIT = 100;
+// Missing fewer balls than this needs no catch-up view
+const CATCH_UP_MIN = 3;
 
 // A new match started: drop what belonged to the old one
 const inCycle = (state, cycleId) =>
@@ -24,6 +30,8 @@ const inCycle = (state, cycleId) =>
         chat: [],
         round: null,
         leaderboard: null,
+        leftAt: null,
+        catchUp: null,
       };
 
 export const liveReducer = (state, message) => {
@@ -35,12 +43,43 @@ export const liveReducer = (state, message) => {
         ...state,
         status: "reconnecting",
         failures: state.failures + 1,
+        leftAt: state.leftAt ?? state.balls.at(-1)?.seq ?? null,
       };
-    case "match":
-      return {
+    case "match": {
+      const next = {
         ...inCycle(state, message.match.cycleId),
         match: message.match,
       };
+      // On reconnect the server sends the missed balls, then the match
+      if (next.leftAt === null) return next;
+      const missed = next.balls.filter((ball) => ball.seq > next.leftAt);
+      return {
+        ...next,
+        leftAt: null,
+        catchUp:
+          next.catchUp ??
+          (missed.length >= CATCH_UP_MIN ? { after: next.leftAt } : null),
+      };
+    }
+    case "goLive":
+      return { ...state, catchUp: null };
+    case "backfill": {
+      // Lines written while this fan was away, for balls already held
+      const lines = new Map(message.balls.map((ball) => [ball.seq, ball]));
+      return {
+        ...state,
+        balls: state.balls.map((ball) => {
+          const fresh = lines.get(ball.seq);
+          return !ball.commentary && fresh?.commentary
+            ? {
+                ...ball,
+                commentary: fresh.commentary,
+                commentarySource: fresh.commentarySource,
+              }
+            : ball;
+        }),
+      };
+    }
     case "ball": {
       const next = inCycle(state, message.cycleId);
       const last = next.balls.at(-1);

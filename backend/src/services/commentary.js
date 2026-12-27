@@ -3,15 +3,17 @@ import Commentary from "../models/Commentary.model.js";
 import { generateJson } from "./gemini.js";
 import { hasBlockedWord } from "./moderation.js";
 
+// Overs covered by one request, to stay within the daily quota
+const OVERS_PER_CALL = 2;
 // Wait this long before calling again once the quota is used up
 const QUOTA_PAUSE_MS = 5 * 60 * 1000;
 
 const INSTRUCTION = `You write live cricket commentary.
-The input lists the deliveries of one over, in order.
+The input lists the deliveries of one or two overs, in order.
 Return exactly one short line (under 25 words) for every delivery, with the same id.
 Use only the facts given for that delivery. Never invent shot direction, ball speed, fielding positions, scores or statistics.
 
-Also return 4 to 6 live chat messages from excited Indian fans reacting to deliveries in this over, each with the delivery id and a first name.
+Also return 4 to 6 live chat messages per over from excited Indian fans reacting to the deliveries, each with the delivery id and a first name.
 The chat must not sound like commentary. Write the way fans really type: very short (2 to 7 words), casual Hinglish or English, stretched words and exclamation marks, and 1 to 3 emojis in most messages.
 Mix the styles: cheering a team by its short name ("GT jeetega!!!"), love for a player ("love you Prince"), praise for a shot ("shot man, what a shot"), nicknames ("King Kohli the GOAT!"), disappointment at a wicket or a dot ball, friendly teasing.
 Use a different name and a different style for each message. No abuse, and no scores or statistics.`;
@@ -70,7 +72,7 @@ export const createCommentator = (hub) => {
   let saved = new Map();
   let loadedCycle = null;
   let pausedUntil = 0;
-  // Overs are written one at a time, off the live feed
+  // Batches are written one at a time, off the live feed
   let queue = Promise.resolve();
 
   const sendFanChat = (messages) => {
@@ -102,14 +104,27 @@ export const createCommentator = (hub) => {
     return null;
   };
 
-  const writeOver = async (
+  // lines is the saved map of this match, even if the next one has started
+  const writeOvers = async (
     { sourceMatchId, teams },
     { matchId, cycleId, innings, over },
+    lines,
   ) => {
-    const balls = await Ball.find({ matchId, cycleId, innings, over })
+    // The first over of the batch that ends here
+    const from = over - ((over - 1) % OVERS_PER_CALL);
+    const balls = await Ball.find({
+      matchId,
+      cycleId,
+      innings,
+      over: { $gte: from, $lte: over },
+    })
       .sort({ seq: 1 })
       .lean();
-    const missing = balls.filter((ball) => ball.commentarySource !== "ai");
+    // A saved line may not have reached its ball yet, so both are checked
+    const missing = balls.filter(
+      (ball) =>
+        ball.commentarySource !== "ai" && !lines.has(ball.sourceEventId),
+    );
     if (!missing.length) return;
 
     const reply = await askModel(missing, teams);
@@ -133,7 +148,7 @@ export const createCommentator = (hub) => {
           entry,
           { upsert: true },
         );
-        saved.set(sourceEventId, entry);
+        lines.set(sourceEventId, entry);
       }
       await Ball.updateOne(
         { _id: ball._id },
@@ -176,14 +191,16 @@ export const createCommentator = (hub) => {
     }
 
     const isOverDone = ball.isLegalDelivery && ball.ballInOver === 6;
-    if (isOverDone || item.isLastOfInnings) {
+    const isBatchDone = isOverDone && ball.over % OVERS_PER_CALL === 0;
+    if (isBatchDone || item.isLastOfInnings) {
+      const lines = saved;
       queue = queue
-        .then(() => writeOver(match, ball))
+        .then(() => writeOvers(match, ball, lines))
         .catch((error) => console.error(`Commentary: ${error.message}`));
     }
   };
 
-  // Resolves when the overs queued so far are written
+  // Resolves when the batches queued so far are written
   const idle = () => queue;
 
   return { publish, idle };

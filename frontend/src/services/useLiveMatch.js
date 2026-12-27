@@ -20,16 +20,36 @@ export const useLiveMatch = () => {
     // Sent on reconnect, so the server replays every ball missed
     let lastSeq = 0;
     let clientSimulated = 0;
+    // Balls held without commentary, which may be written while offline
+    const waiting = new Set();
+
+    const backfill = () => {
+      if (!waiting.size) return;
+      api
+        .balls(Math.min(...waiting) - 1)
+        .then(({ balls }) => {
+          for (const ball of balls) {
+            if (ball.commentary) waiting.delete(ball.seq);
+          }
+          dispatch({ type: "backfill", balls });
+        })
+        .catch(() => {});
+    };
 
     const connect = () => {
       socket = new WebSocket(socketUrl(lastSeq));
       socket.onopen = () => {
         attempts = 0;
         dispatch({ type: "open" });
+        backfill();
       };
       socket.onmessage = (event) => {
         const message = JSON.parse(event.data);
-        if (message.type === "ball") lastSeq = Math.max(lastSeq, message.seq);
+        if (message.type === "ball") {
+          lastSeq = Math.max(lastSeq, message.seq);
+          if (!message.commentary) waiting.add(message.seq);
+        }
+        if (message.type === "commentary") waiting.delete(message.seq);
         if (message.type === "chat" && !message.id) {
           clientSimulated += 1;
           message.key = `sim-${clientSimulated}`;
@@ -69,5 +89,5 @@ export const useLiveMatch = () => {
       .catch(() => {});
   }, [live.cycleId]);
 
-  return live;
+  return { ...live, goLive: () => dispatch({ type: "goLive" }) };
 };
