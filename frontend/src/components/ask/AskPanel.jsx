@@ -2,6 +2,7 @@ import { useState } from "react";
 
 import { api } from "../../services/api.js";
 import { useApp } from "../../services/appContext.js";
+import { useSpeechInput } from "../../services/useSpeechInput.js";
 import Icon from "../shared/Icon.jsx";
 import LoginPrompt from "../shared/LoginPrompt.jsx";
 
@@ -31,6 +32,7 @@ function AskPanel() {
       setExchange({ question: text, error: failure.message });
     }
   };
+  const voice = useSpeechInput(ask);
 
   return (
     <div className="space-y-3">
@@ -85,9 +87,21 @@ function AskPanel() {
             value={question}
             onChange={(event) => setQuestion(event.target.value)}
             maxLength={200}
-            placeholder="Ask about this match"
+            placeholder={voice.listening ? "Listening..." : "Ask about this match"}
             autoComplete="off"
           />
+          {voice.supported && (
+            <button
+              type="button"
+              onClick={voice.toggle}
+              disabled={busy}
+              aria-label="Ask by voice"
+              aria-pressed={voice.listening}
+              className="flex size-12 shrink-0 items-center justify-center rounded-xl border border-line disabled:opacity-45 aria-pressed:animate-pulse aria-pressed:border-wicket aria-pressed:text-wicket"
+            >
+              <Icon name="mic" />
+            </button>
+          )}
           <button
             type="submit"
             disabled={busy || !question.trim()}
@@ -98,6 +112,9 @@ function AskPanel() {
           </button>
         </form>
       )}
+      <p role="alert" className="text-sm text-wicket empty:hidden">
+        {voice.error}
+      </p>
     </div>
   );
 }

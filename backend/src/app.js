@@ -1,3 +1,5 @@
+import { fileURLToPath } from "node:url";
+
 import express from "express";
 import cookieParser from "cookie-parser";
 import cors from "cors";
@@ -33,6 +35,13 @@ app.use("/api/matches", matchRoutes);
 
 import chatRoutes from "./routes/chat.route.js";
 app.use("/api/matches", chatRoutes);
+
+// The built web app, when there is one, so one link serves both
+app.use(
+  express.static(
+    fileURLToPath(new URL("../../frontend/dist", import.meta.url)),
+  ),
+);
 
 // Sends every error as JSON instead of an HTML page.
 app.use((error, _req, res, next) => {
