@@ -54,6 +54,3 @@ and previous cycles are kept, older ones are deleted. `seq` never restarts.
 | Leaderboard calculated on read | No stored totals to drift | Costs more as predictions grow |
 | Rate limiter in memory | No extra service | Resets on restart, one instance only |
 
-## What breaks first at 100,000 fans
-
-See [README.md](README.md#what-breaks-first-at-100000-fans).
