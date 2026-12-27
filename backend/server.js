@@ -4,6 +4,7 @@ import { runSimulator } from "./src/ingestion/replayScheduler.js";
 import { createMatchHub } from "./src/websocket/matchHub.js";
 import { createCommentator } from "./src/services/commentary.js";
 import { createPredictionRounds } from "./src/services/predictions.js";
+import { createInningsSummaries } from "./src/services/inningsSummary.js";
 import dotenv from "dotenv";
 
 dotenv.config();
@@ -33,11 +34,13 @@ const startServer = async () => {
   app.locals.hub = hub;
   const commentator = createCommentator(hub);
   const predictions = createPredictionRounds(hub);
+  const summaries = createInningsSummaries(hub);
   runSimulator({
     onDelivery: async (item, outcome) => {
       await commentator.publish(item, outcome);
       // Not awaited, so scoring never delays the next ball
       predictions.onDelivery(item, outcome);
+      summaries.onDelivery(item, outcome);
     },
   });
 };

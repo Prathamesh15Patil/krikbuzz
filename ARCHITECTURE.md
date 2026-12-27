@@ -32,6 +32,7 @@ Everything on the server runs in one Node process.
 | `predictionrounds` | One per over | innings, over, status open, locked or completed, actualRuns | (cycle, innings, over) |
 | `predictions` | A fan's pick | roundId, userId, bucket, points | (user, round) |
 | `chatmessages` | Fan chat | userId, name, text | none |
+| `inningssummaries` | AI summary of each innings | source match, innings, summary, highlights | (source match, innings) |
 | `commentaries` | Saved AI lines and crowd messages | source match, source event, line, fanChat | (source match, source event) |
 
 A **cycle** is one replay of a match. Match data carries its cycleId; the current

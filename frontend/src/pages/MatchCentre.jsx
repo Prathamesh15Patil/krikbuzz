@@ -5,6 +5,7 @@ import LeaderboardTable from "../components/leaderboard/LeaderboardTable.jsx";
 import AdminControls from "../components/match/AdminControls.jsx";
 import BallFeed from "../components/match/BallFeed.jsx";
 import CatchUp from "../components/match/CatchUp.jsx";
+import InningsSummary from "../components/match/InningsSummary.jsx";
 import MatchStats from "../components/match/MatchStats.jsx";
 import Scorecard from "../components/match/Scorecard.jsx";
 import PredictPanel from "../components/predict/PredictPanel.jsx";
@@ -25,6 +26,7 @@ function MatchView({ initialTab }) {
         <ScoreHero>
           <AdminControls />
         </ScoreHero>
+        {live.summary && <InningsSummary summary={live.summary} />}
         <Tabs
           label="Match sections"
           tabs={["Live", "Chat", "Scorecard", "Stats"]}

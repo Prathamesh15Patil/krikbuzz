@@ -31,7 +31,8 @@ You can also sign up as a new fan.
 | M6 AI commentary and Ask the match | Done |
 | M7 Mobile UI, loading, empty and error states | Done; screen readers not tested |
 | Bonus: voice "Ask the match" | Done, where the browser supports speech |
-| G1 Redis pub/sub, G2 innings summary | Not done |
+| G2 AI innings summary with 3 highlights | Done |
+| G1 Redis pub/sub | Not done |
 | Push notifications, offline scorecard | Not done |
 
 ## Features
@@ -41,6 +42,7 @@ You can also sign up as a new fan.
 - Predict the runs in the next over (0-5, 6-10, 11+), with a live leaderboard
 - Fan chat with a rate limit and AI moderation
 - One line of AI commentary per ball
+- AI summary with 3 highlights when an innings ends
 - Ask the match, by typing or by voice (voice needs a browser with speech
   recognition, such as Chrome)
 - Admin pause and resume of the simulator
@@ -257,7 +259,6 @@ Frontend checks: `npm run lint` and `npm run build`.
 ## Not done
 
 - Redis pub/sub across two instances
-- AI innings summary
 - Push notifications and offline (PWA) scorecard
 - Full keyboard and screen-reader testing
 

@@ -16,6 +16,8 @@ const PING_MS = 30000;
 export const createMatchHub = (server) => {
   const wss = new WebSocketServer({ server, path: "/ws", maxPayload: 1024 });
   const fans = new Set();
+  // Kept for fans who connect after the innings has ended
+  let lastSummary = null;
 
   const send = (fan, message) => {
     if (message.type === "ball") {
@@ -29,6 +31,7 @@ export const createMatchHub = (server) => {
   };
 
   const broadcast = (message) => {
+    if (message.type === "summary") lastSummary = message;
     for (const fan of fans) {
       if (fan.held) fan.held.push(message);
       else send(fan, message);
@@ -63,6 +66,7 @@ export const createMatchHub = (server) => {
       for (const message of chat) send(fan, message);
       const round = await findOpenRound(current);
       if (round) send(fan, toRoundMessage(round));
+      if (lastSummary) send(fan, lastSummary);
 
       const { held } = fan;
       fan.held = null;

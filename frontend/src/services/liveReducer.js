@@ -9,6 +9,8 @@ export const initialLive = {
   round: null,
   leaderboard: null,
   simulator: null,
+  // Stays when the next match starts, so the last innings can still be read
+  summary: null,
   // Last ball seen before the connection dropped
   leftAt: null,
   // Set while the fan reads through what they missed
@@ -112,6 +114,8 @@ export const liveReducer = (state, message) => {
         ...inCycle(state, message.cycleId),
         leaderboard: message.leaderboard,
       };
+    case "summary":
+      return { ...state, summary: message };
     case "simulator":
       return { ...state, simulator: message };
     default:
