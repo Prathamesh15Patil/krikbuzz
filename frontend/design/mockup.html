@@ -1,0 +1,486 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Krikbuzz Live - design mockup</title>
+<style>
+:root{
+  --bg:#050a16;--card:#0e1526;--raised:#162036;--line:#26324b;
+  --text:#f4f7fc;--muted:#9fadc4;--accent:#22c55e;--accent-ink:#04210f;
+  --four:#38bdf8;--six:#c084fc;--wicket:#f87171;--warn:#fbbf24;
+  --r:14px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font:16px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);padding-bottom:148px}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation;border:1px solid var(--line);background:var(--raised);border-radius:10px;min-height:44px;padding:0 14px;transition:background .18s,border-color .18s,transform .1s}
+button:hover:not(:disabled){border-color:#4b5f87}
+button:active:not(:disabled){transform:scale(.97)}
+button:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:700}
+.num{font-variant-numeric:tabular-nums}
+[hidden]{display:none!important}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.skip{position:absolute;left:8px;top:-60px;background:#fff;color:#000;padding:10px 14px;border-radius:8px;z-index:50}
+.skip:focus{top:8px}
+svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+header{display:flex;align-items:center;gap:10px;padding:10px 16px;max-width:1280px;margin:auto}
+header h1{font-size:18px;font-weight:800;letter-spacing:-.02em;margin-right:auto}
+header h1 b{color:var(--accent)}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;border-radius:99px;padding:4px 10px;background:var(--raised);border:1px solid var(--line)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--accent);animation:pulse 1.6s infinite}
+.pill.off .dot{background:var(--warn);animation:none}
+@keyframes pulse{50%{opacity:.35}}
+
+.banner{margin:0 16px 8px;padding:10px 14px;border-radius:10px;background:#3a2a05;border:1px solid #8a6508;display:flex;gap:10px;align-items:center;font-size:14px}
+.banner button{margin-left:auto;min-height:36px}
+
+.scorewrap{position:sticky;top:0;z-index:20;background:var(--bg);padding:4px 16px 10px}
+.score{max-width:1248px;margin:auto;background:linear-gradient(160deg,#132245,#0e1526 65%);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px}
+.teams{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.team{display:flex;align-items:center;gap:10px}
+.badge{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:800;border:2px solid rgba(255,255,255,.35)}
+.mi{background:#0a4a9e}.rcb{background:#a3121c}
+.total{font-size:34px;font-weight:800;line-height:1.1;letter-spacing:-.03em}
+.right{text-align:right}
+.chase{margin-top:8px;padding-top:8px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:13px}
+.over{display:flex;gap:6px;margin-top:10px;align-items:center;overflow-x:auto;padding-bottom:2px}
+.ball{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:800;background:var(--raised);border:1px solid var(--line);flex:none}
+.ball.b4{background:var(--four);color:#032030;border-color:transparent}
+.ball.b6{background:var(--six);color:#22063a;border-color:transparent}
+.ball.bw{background:var(--wicket);color:#300606;border-color:transparent}
+.ball.wait{border-style:dashed;background:transparent}
+.players{display:grid;grid-template-columns:1fr auto;gap:2px 12px;margin-top:10px;font-size:14px}
+
+main{max-width:1280px;margin:auto;padding:0 16px;display:grid;gap:14px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;display:none}
+.panel.active{display:block}
+.panel h2{font-size:15px;font-weight:700;display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.panel h2 .pill{margin-left:auto}
+
+.feed{list-style:none}
+.feed li{display:grid;grid-template-columns:44px 34px 1fr;gap:10px;padding:12px 0;border-top:1px solid var(--line);align-items:start}
+.feed li:first-child{border-top:0}
+.feed li.new{animation:in .35s ease-out}
+@keyframes in{from{opacity:0;transform:translateY(-8px)}}
+.tag{font-size:11px;font-weight:700;border:1px solid var(--line);border-radius:6px;padding:0 5px;color:var(--muted);margin-left:4px;white-space:nowrap}
+.divider{font-size:12px;font-weight:700;color:var(--muted);background:var(--raised);border-radius:8px;padding:6px 10px;margin:6px 0;display:block!important}
+
+.buckets{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
+.buckets button{min-height:64px;font-size:20px;font-weight:800;line-height:1.2}
+.buckets small{display:block;font-size:11px;font-weight:600;color:var(--muted)}
+.buckets button[aria-pressed=true]{border-color:var(--accent);background:#0d3a22;box-shadow:0 0 0 1px var(--accent)}
+.meter{height:6px;border-radius:9px;background:var(--raised);overflow:hidden}
+.meter i{display:block;height:100%;background:var(--accent);transform-origin:left;transition:transform .5s linear}
+.quick{margin:0 16px 12px;border:1px solid var(--accent);background:#0a2a1a;border-radius:var(--r);padding:10px 14px;display:flex;align-items:center;gap:10px}
+.quick button{margin-left:auto}
+
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-size:12px;color:var(--muted);font-weight:600;padding:6px 4px}
+td{padding:10px 4px;border-top:1px solid var(--line)}
+th:last-child,td:last-child{text-align:right}
+tr.me td{background:#0d3a22;font-weight:700}
+
+.chat{display:flex;flex-direction:column;gap:8px;height:340px;overflow-y:auto;margin-bottom:10px}
+.msg{background:var(--raised);border-radius:12px;padding:8px 12px;align-self:flex-start;max-width:88%;overflow-wrap:anywhere}
+.msg.me{align-self:flex-end;background:#0d3a22}
+.msg b{font-size:13px}
+form.row{display:flex;gap:8px}
+input{width:100%;min-height:44px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:0 12px}
+label{display:block;font-size:13px;font-weight:600;margin:10px 0 4px}
+.error{color:#fca5a5;font-size:13px;margin-top:6px;min-height:1.5em}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.chips button{border-radius:99px;font-size:13px}
+.answer{background:var(--raised);border-radius:12px;padding:12px;margin-top:12px}
+
+nav.tabs{position:fixed;bottom:56px;left:0;right:0;display:grid;grid-template-columns:repeat(5,1fr);background:var(--card);border-top:1px solid var(--line);z-index:30}
+nav.tabs button{border:0;border-radius:0;background:none;min-height:60px;padding:6px 0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:12px;color:var(--muted)}
+nav.tabs button[aria-selected=true]{color:var(--accent);font-weight:700;box-shadow:inset 0 3px 0 var(--accent)}
+
+.demo{position:fixed;bottom:0;left:0;right:0;z-index:40;background:#000;border-top:2px dashed var(--warn);display:flex;gap:6px;align-items:center;padding:6px 8px;overflow-x:auto;font-size:12px}
+.demo button{min-height:40px;font-size:12px;white-space:nowrap}
+.demo button[aria-pressed=true]{border-color:var(--warn);color:var(--warn)}
+
+.skeleton{border-radius:8px;background:linear-gradient(90deg,var(--raised) 25%,#243150 50%,var(--raised) 75%);background-size:200% 100%;animation:shimmer 1.4s infinite;height:44px;margin-bottom:10px}
+@keyframes shimmer{to{background-position:-200% 0}}
+.state{text-align:center;padding:32px 12px}
+.state svg{width:36px;height:36px;margin-bottom:8px;color:var(--muted)}
+
+dialog{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:var(--r);padding:20px;width:min(380px,calc(100% - 32px));margin:auto}
+dialog::backdrop{background:rgba(0,0,0,.72)}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.seg button[aria-pressed=true]{border-color:var(--accent);color:var(--accent);font-weight:700}
+.admin{display:none;margin-top:10px;padding-top:10px;border-top:1px solid var(--line);align-items:center;gap:10px;font-size:13px}
+body.is-admin .admin{display:flex}
+.admin button{margin-left:auto}
+.toast{position:fixed;left:16px;right:16px;bottom:128px;max-width:420px;margin:auto;background:#fff;color:#0b1220;border-radius:10px;padding:10px 14px;font-weight:600;z-index:45;display:none}
+.toast.show{display:block}
+
+@media(min-width:1024px){
+  body{padding-bottom:70px}
+  nav.tabs,.quick{display:none}
+  main{grid-template-columns:1.35fr 1fr 1fr;align-items:start}
+  .col{display:grid;gap:14px}
+  .panel{display:block}
+  .toast{bottom:76px}
+}
+@media(min-width:1024px){
+  .score{display:grid;grid-template-columns:1fr 1fr;column-gap:40px}
+  .score .teams,.score .chase{grid-column:1}
+  .score .players{grid-column:2;grid-row:1;margin-top:0;align-content:start}
+  .score .over{grid-column:2;grid-row:2}
+  .score .admin{grid-column:1/-1}
+}
+@media(max-width:1023px){
+  .col{display:contents}
+  body.scrolled .players,body.scrolled .chase span:first-child{display:none}
+}
+@media(max-height:620px){.scorewrap{position:static}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<a class="skip" href="#content">Skip to match content</a>
+
+<header>
+  <h1>Krikbuzz <b>Live</b></h1>
+  <span class="pill" id="conn" role="status"><span class="dot"></span><span>Live</span></span>
+  <button id="account">Log in</button>
+</header>
+
+<div class="banner" id="banner" role="alert" hidden>
+  <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg>
+  <span>Connection lost. Reconnecting; missed balls will be filled in.</span>
+  <button data-view="live">Retry</button>
+</div>
+
+<div class="scorewrap">
+  <section class="score" aria-label="Scoreboard">
+    <div class="teams">
+      <div class="team">
+        <span class="badge rcb" aria-hidden="true">RCB</span>
+        <div>
+          <div class="small muted">Royal Challengers</div>
+          <div class="total num"><span id="runs">84</span>/<span id="wkts">3</span></div>
+        </div>
+      </div>
+      <div class="right">
+        <div class="num"><b id="overs">9.2</b> <span class="muted">overs</span></div>
+        <div class="small muted num">Run rate <span id="rr">9.00</span></div>
+        <div class="small muted">MI 166/7 (20.0)</div>
+      </div>
+    </div>
+    <div class="chase num">
+      <span>Target <b>167</b></span>
+      <span>Need <b id="need">83</b> from <b id="left">64</b> balls</span>
+    </div>
+    <div class="players num">
+      <span>V Kohli <span class="muted">*</span></span><span><b id="bat">41</b> <span class="muted" id="faced">(27)</span></span>
+      <span class="muted">R Patidar</span><span class="muted">18 (12)</span>
+      <span class="muted">Bowling: JJ Bumrah</span><span class="muted">1/14</span>
+    </div>
+    <div class="over" id="over" aria-label="This over"><span class="small muted">This over</span></div>
+    <div class="admin">
+      <span><b>Admin</b> <span id="simState" class="muted">Simulator running</span></span>
+      <button id="pause">Pause</button>
+    </div>
+    <p class="sr" aria-live="polite" id="announce"></p>
+  </section>
+</div>
+
+<div class="quick" id="quick">
+  <div><b>Predict over <span class="nextOver">11</span></b><div class="small muted">Closes in <span class="closes">4</span> balls</div></div>
+  <button class="primary" data-go="predict">Predict</button>
+</div>
+
+<main id="content">
+  <div class="col">
+    <section class="panel active" id="p-feed" aria-labelledby="h-feed">
+      <h2 id="h-feed">Ball by ball</h2>
+      <div data-state="loading" hidden aria-busy="true"><span class="sr">Loading the match</span><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div></div>
+      <div data-state="empty" hidden class="state">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+        <p><b>The next match is about to start</b></p><p class="muted small">Balls will appear here as they are bowled.</p>
+      </div>
+      <div data-state="error" hidden class="state">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 9v4M12 17h.01"/><circle cx="12" cy="12" r="9"/></svg>
+        <p><b>Could not load the match</b></p><p class="muted small">Check your connection and try again.</p>
+        <p style="margin-top:12px"><button class="primary" data-view="live">Try again</button></p>
+      </div>
+      <ol class="feed" data-state="live" id="feed" reversed></ol>
+    </section>
+  </div>
+
+  <div class="col">
+    <section class="panel" id="p-predict" aria-labelledby="h-predict">
+      <h2 id="h-predict">Predict over <span class="nextOver">11</span><span class="pill" id="lockState">Open</span></h2>
+      <p class="small muted">How many runs will it produce? Exact range: 10 points. Next range: 3.</p>
+      <div class="buckets" role="group" aria-label="Runs in the next over">
+        <button aria-pressed="false">0-5<small>runs</small></button>
+        <button aria-pressed="false">6-10<small>runs</small></button>
+        <button aria-pressed="false">11+<small>runs</small></button>
+      </div>
+      <div class="meter" aria-hidden="true"><i id="meter"></i></div>
+      <p class="small muted" style="margin-top:6px">Locks when the over starts, in <span class="closes">4</span> balls.</p>
+      <p class="small" style="margin-top:10px">Last round: over 9 made <b>11</b>. You picked 6-10 and earned <b>3</b>.</p>
+    </section>
+
+    <section class="panel" id="p-leaders" aria-labelledby="h-leaders">
+      <h2 id="h-leaders">Leaderboard</h2>
+      <table>
+        <thead><tr><th scope="col">Rank</th><th scope="col">Fan</th><th scope="col">Points</th></tr></thead>
+        <tbody class="num">
+          <tr><td>1</td><td>Asha</td><td>49</td></tr>
+          <tr><td>2</td><td>Rahul</td><td>43</td></tr>
+          <tr class="me"><td>3</td><td>You</td><td>36</td></tr>
+          <tr><td>4</td><td>Imran</td><td>29</td></tr>
+          <tr><td>5</td><td>Priya</td><td>23</td></tr>
+        </tbody>
+      </table>
+    </section>
+  </div>
+
+  <div class="col">
+    <section class="panel" id="p-chat" aria-labelledby="h-chat">
+      <h2 id="h-chat">Fan chat</h2>
+      <div class="chat" id="chat" role="log" aria-label="Fan messages" tabindex="0">
+        <div class="msg"><b>Ananya</b> <span class="tag">Simulated</span><div>Good steady start to the chase.</div></div>
+        <div class="msg"><b>Rahul</b> <span class="tag">Simulated</span><div>Kohli looks in the mood tonight!</div></div>
+        <div class="msg"><b>Asha</b><div>Bumrah to bowl the next one, this is the game.</div></div>
+      </div>
+      <form class="row" id="chatForm">
+        <label class="sr" for="chatInput">Message</label>
+        <input id="chatInput" maxlength="300" placeholder="Say something" autocomplete="off">
+        <button class="primary">Send</button>
+      </form>
+      <p class="error" id="chatError" role="alert"></p>
+    </section>
+
+    <section class="panel" id="p-ask" aria-labelledby="h-ask">
+      <h2 id="h-ask">Ask the match</h2>
+      <div class="chips">
+        <button data-q="Who is the top scorer?">Top scorer?</button>
+        <button data-q="How many runs are needed?">Runs needed?</button>
+        <button data-q="Who took the most wickets?">Most wickets?</button>
+      </div>
+      <form id="askForm">
+        <label for="askInput">Your question about this match</label>
+        <div class="row" style="display:flex;gap:8px"><input id="askInput" maxlength="200"><button class="primary">Ask</button></div>
+      </form>
+      <div class="answer" aria-live="polite" id="answer"><span class="muted small">Answers come only from this match's data.</span></div>
+    </section>
+  </div>
+</main>
+
+<nav class="tabs" role="tablist" aria-label="Match sections">
+  <button role="tab" aria-selected="true" aria-controls="p-feed" data-tab="feed"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Feed</button>
+  <button role="tab" aria-selected="false" aria-controls="p-predict" data-tab="predict"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg>Predict</button>
+  <button role="tab" aria-selected="false" aria-controls="p-leaders" data-tab="leaders"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4ZM17 6h3a3 3 0 0 1-3 4M7 6H4a3 3 0 0 0 3 4"/></svg>Leaders</button>
+  <button role="tab" aria-selected="false" aria-controls="p-chat" data-tab="chat"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-8 8H4l2-3a8 8 0 1 1 15-5Z"/></svg>Chat</button>
+  <button role="tab" aria-selected="false" aria-controls="p-ask" data-tab="ask"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.700M12 17h.01"/><circle cx="12" cy="12" r="9"/></svg>Ask</button>
+</nav>
+
+<dialog id="auth" aria-labelledby="authTitle">
+  <h2 id="authTitle">Join the match</h2>
+  <p class="small muted">Log in to predict, chat and ask.</p>
+  <div class="seg" style="margin-top:12px"><button type="button" id="asLogin" aria-pressed="true">Log in</button><button type="button" id="asSignup" aria-pressed="false">Sign up</button></div>
+  <form id="authForm" novalidate>
+    <div id="nameField" hidden><label for="name">Name</label><input id="name" autocomplete="name"></div>
+    <label for="email">Email</label><input id="email" type="email" autocomplete="email">
+    <label for="password">Password</label>
+    <div style="display:flex;gap:8px"><input id="password" type="password" autocomplete="current-password" aria-describedby="authError"><button type="button" id="show" aria-pressed="false">Show</button></div>
+    <p class="error" id="authError" role="alert"></p>
+    <div style="display:flex;gap:8px;margin-top:6px"><button type="button" id="cancel">Cancel</button><button class="primary" style="flex:1">Continue</button></div>
+  </form>
+</dialog>
+
+<div class="toast" id="toast" role="status"></div>
+
+<div class="demo" aria-label="Mockup controls">
+  <b style="color:var(--warn)">MOCKUP</b>
+  <button data-view="live" aria-pressed="true">Live</button>
+  <button data-view="loading" aria-pressed="false">Loading</button>
+  <button data-view="empty" aria-pressed="false">Empty</button>
+  <button data-view="error" aria-pressed="false">Error</button>
+  <button data-view="offline" aria-pressed="false">Offline</button>
+  <button id="asAdmin" aria-pressed="false">Admin view</button>
+</div>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const $$ = (s) => [...document.querySelectorAll(s)];
+const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text) n.textContent = text; return n; };
+
+let view = "live", paused = false, loggedIn = false, signup = false, toastTimer;
+let runs = 84, wkts = 3, legal = 56, bat = 41, faced = 27;
+const script = [0, 1, 4, 1, 0, 6, 2, "W", 1, 4];
+let step = 0;
+
+const toast = (message) => {
+  const t = $("#toast"); t.textContent = message; t.classList.add("show");
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), 3500);
+};
+
+const chip = (result) => {
+  const cls = result === 4 ? " b4" : result === 6 ? " b6" : result === "W" ? " bw" : "";
+  return el("span", "ball num" + cls, String(result));
+};
+
+const lineFor = (r) => ({
+  0: "Good length, no run.", 1: "Worked away for a single.", 2: "Two more added.",
+  4: "FOUR! Kohli finds the boundary.", 6: "SIX! That is a huge hit.", W: "OUT! A big breakthrough for Mumbai."
+})[r];
+
+const addBall = (result, animate) => {
+  const li = el("li", animate ? "new" : "");
+  li.append(el("span", "num muted", Math.floor((legal - 1) / 6) + "." + ((legal - 1) % 6 + 1)), chip(result));
+  const body = el("div");
+  body.append(el("b", "", "Bumrah to Kohli"));
+  const text = el("div", "", lineFor(result));
+  text.append(el("span", "tag", "AI"));
+  body.append(text);
+  li.append(body);
+  $("#feed").prepend(li);
+  while ($("#feed").children.length > 14) $("#feed").lastChild.remove();
+};
+
+const render = () => {
+  $("#runs").textContent = runs; $("#wkts").textContent = wkts;
+  $("#overs").textContent = Math.floor(legal / 6) + "." + (legal % 6);
+  $("#rr").textContent = (runs * 6 / legal).toFixed(2);
+  $("#need").textContent = Math.max(167 - runs, 0); $("#left").textContent = 120 - legal;
+  $("#bat").textContent = bat; $("#faced").textContent = "(" + faced + ")";
+  const toGo = 6 - (legal % 6);
+  $$(".closes").forEach((n) => n.textContent = toGo);
+  $$(".nextOver").forEach((n) => n.textContent = Math.floor(legal / 6) + 2);
+  $("#meter").style.transform = "scaleX(" + toGo / 6 + ")";
+};
+
+const nextBall = () => {
+  if (view !== "live" || paused || legal >= 118) return;
+  const result = script[step++ % script.length];
+  legal += 1; faced += 1;
+  if (result === "W") wkts = Math.min(wkts + 1, 9); else { runs += result; bat += result; }
+  const over = $("#over");
+  if (legal % 6 === 1) {
+    over.querySelectorAll(".ball").forEach((b) => b.remove());
+    $$(".buckets button").forEach((b) => b.setAttribute("aria-pressed", "false"));
+  }
+  over.append(chip(result));
+  addBall(result, true); render();
+  if (result === 4 || result === 6 || result === "W") $("#announce").textContent = lineFor(result) + " " + runs + " for " + wkts;
+};
+
+const setView = (next) => {
+  view = next;
+  const panelState = next === "offline" ? "live" : next;
+  $$("[data-state]").forEach((n) => n.hidden = n.dataset.state !== panelState);
+  $("#banner").hidden = next !== "offline";
+  $("#conn").classList.toggle("off", next !== "live");
+  $("#conn").lastElementChild.textContent = { live: "Live", offline: "Reconnecting", error: "Offline", empty: "Waiting", loading: "Connecting" }[next];
+  $$(".demo [data-view]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.view === next));
+};
+$$("[data-view]").forEach((b) => b.onclick = () => setView(b.dataset.view));
+
+const showTab = (name) => {
+  $$("[role=tab]").forEach((t) => t.setAttribute("aria-selected", t.dataset.tab === name));
+  $$(".panel").forEach((p) => p.classList.toggle("active", p.id === "p-" + name));
+  $("#quick").style.visibility = name === "predict" ? "hidden" : "";
+};
+$$("[role=tab]").forEach((tab, i, all) => {
+  tab.onclick = () => showTab(tab.dataset.tab);
+  tab.onkeydown = (e) => {
+    const move = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+    if (!move) return;
+    const next = all[(i + move + all.length) % all.length];
+    next.focus(); showTab(next.dataset.tab);
+  };
+});
+$$("[data-go]").forEach((b) => b.onclick = () => showTab(b.dataset.go));
+
+const needLogin = () => { if (loggedIn) return false; $("#auth").showModal(); return true; };
+
+$$(".buckets button").forEach((b) => b.onclick = () => {
+  if (needLogin()) return;
+  $$(".buckets button").forEach((o) => o.setAttribute("aria-pressed", o === b));
+  toast("Prediction saved: " + b.firstChild.textContent + " runs");
+});
+
+$("#chatForm").onsubmit = (e) => {
+  e.preventDefault();
+  const text = $("#chatInput").value.trim();
+  if (!text || needLogin()) return;
+  if (/idiot|stupid/i.test(text)) { $("#chatError").textContent = "Message blocked as abusive. Please rephrase it."; return; }
+  $("#chatError").textContent = "";
+  const msg = el("div", "msg me"); msg.append(el("b", "", "You"), el("div", "", text));
+  $("#chat").append(msg); $("#chat").scrollTop = 1e9; $("#chatInput").value = "";
+};
+
+const ask = (question) => {
+  if (needLogin()) return;
+  $("#askInput").value = question;
+  $("#answer").textContent = "Checking the scorecard...";
+  setTimeout(() => {
+    $("#answer").textContent = /scorer/i.test(question) ? "V Kohli is the top scorer with " + bat + " runs."
+      : /need/i.test(question) ? "RCB need " + Math.max(167 - runs, 0) + " runs from " + (120 - legal) + " balls."
+      : /wicket/i.test(question) ? "JJ Bumrah has taken 1 wicket."
+      : "I can't answer that from this match's data.";
+  }, 700);
+};
+$$("[data-q]").forEach((b) => b.onclick = () => ask(b.dataset.q));
+$("#askForm").onsubmit = (e) => { e.preventDefault(); const q = $("#askInput").value.trim(); if (q) ask(q); };
+
+const setMode = (isSignup) => {
+  signup = isSignup; $("#nameField").hidden = !isSignup;
+  $("#asSignup").setAttribute("aria-pressed", isSignup); $("#asLogin").setAttribute("aria-pressed", !isSignup);
+};
+$("#asLogin").onclick = () => setMode(false);
+$("#asSignup").onclick = () => setMode(true);
+$("#cancel").onclick = () => $("#auth").close();
+$("#show").onclick = () => {
+  const hidden = $("#password").type === "password";
+  $("#password").type = hidden ? "text" : "password";
+  $("#show").textContent = hidden ? "Hide" : "Show"; $("#show").setAttribute("aria-pressed", hidden);
+};
+$("#authForm").onsubmit = (e) => {
+  e.preventDefault();
+  const problem = signup && !$("#name").value.trim() ? ["#name", "Enter your name."]
+    : !/^\S+@\S+\.\S+$/.test($("#email").value) ? ["#email", "Enter a valid email address."]
+    : $("#password").value.length < 8 ? ["#password", "Password needs at least 8 characters."] : null;
+  $("#authError").textContent = problem ? problem[1] : "";
+  if (problem) return $(problem[0]).focus();
+  loggedIn = true; $("#account").textContent = "Log out"; $("#auth").close(); toast("Logged in");
+};
+$("#account").onclick = () => {
+  if (!loggedIn) return $("#auth").showModal();
+  loggedIn = false; $("#account").textContent = "Log in"; toast("Logged out");
+};
+
+$("#asAdmin").onclick = (e) => {
+  const on = document.body.classList.toggle("is-admin");
+  e.currentTarget.setAttribute("aria-pressed", on);
+};
+$("#pause").onclick = () => {
+  paused = !paused;
+  $("#pause").textContent = paused ? "Resume" : "Pause";
+  $("#simState").textContent = paused ? "Paused; resumes by itself in 60s" : "Simulator running";
+};
+
+[2, 1, 4, 1, 1, 2].forEach((r, i) => { legal = 49 + i; addBall(r, false); });
+$("#feed").prepend(el("li", "divider", "Over 9 complete: 11 runs"));
+[1, 1].forEach((r, i) => { legal = 55 + i; addBall(r, false); });
+[1, 1].forEach((r) => { $("#over").append(chip(r)); });
+render();
+addEventListener("scroll", () => {
+  if (scrollY > 160) document.body.classList.add("scrolled");
+  else if (scrollY < 10) document.body.classList.remove("scrolled");
+}, { passive: true });
+setInterval(nextBall, 2500);
+</script>
+</body>
+</html>

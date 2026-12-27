@@ -133,9 +133,18 @@ test("locks when the over starts and scores when it ends", async () => {
 
   const { leaderboard } = await (await fetch(`${base}/leaderboard`)).json();
   assert.deepEqual(
-    leaderboard.map(({ name, points }) => [name, points]),
+    leaderboard
+      .filter((row) => !row.simulated)
+      .map(({ name, points }) => [name, points]),
     [["Asha", 10], ["Ben", 3], ["Chen", 0]],
   );
+
+  // Simulated fans are scored on the same completed over, and stay the same
+  const simulated = leaderboard.filter((row) => row.simulated);
+  assert.equal(simulated.length, 5);
+  assert.ok(simulated.every((row) => [0, 3, 10].includes(row.points)));
+  const again = await (await fetch(`${base}/leaderboard`)).json();
+  assert.deepEqual(again.leaderboard, leaderboard);
   assert.equal(sent.at(-1).type, "leaderboard");
 });
 

@@ -10,7 +10,11 @@ const INSTRUCTION = `You write live cricket commentary.
 The input lists the deliveries of one over, in order.
 Return exactly one short line (under 25 words) for every delivery, with the same id.
 Use only the facts given for that delivery. Never invent shot direction, ball speed, fielding positions, scores or statistics.
-Also return 2 or 3 short, friendly messages that different fans might post about notable deliveries in this over, each with the delivery id and a first name.`;
+
+Also return 4 to 6 live chat messages from excited Indian fans reacting to deliveries in this over, each with the delivery id and a first name.
+The chat must not sound like commentary. Write the way fans really type: very short (2 to 7 words), casual Hinglish or English, stretched words and exclamation marks, and 1 to 3 emojis in most messages.
+Mix the styles: cheering a team by its short name ("GT jeetega!!!"), love for a player ("love you Prince"), praise for a shot ("shot man, what a shot"), nicknames ("King Kohli the GOAT!"), disappointment at a wicket or a dot ball, friendly teasing.
+Use a different name and a different style for each message. No abuse, and no scores or statistics.`;
 
 const text = { type: "STRING" };
 const listOf = (properties) => ({
@@ -75,14 +79,14 @@ export const createCommentator = (hub) => {
     }
   };
 
-  const askModel = async (balls) => {
+  const askModel = async (balls, teams) => {
     if (Date.now() < pausedUntil) return null;
 
     for (let attempt = 1; attempt <= 2; attempt += 1) {
       try {
         return await generateJson({
           apiKey: process.env.COMMENTORY_API_KEY,
-          instruction: INSTRUCTION,
+          instruction: `${INSTRUCTION}\nThe match is ${teams.join(" vs ")}.`,
           input: balls.map(toInput),
           schema: SCHEMA,
           timeoutMs: 20000,
@@ -98,14 +102,17 @@ export const createCommentator = (hub) => {
     return null;
   };
 
-  const writeOver = async (sourceMatchId, { matchId, cycleId, innings, over }) => {
+  const writeOver = async (
+    { sourceMatchId, teams },
+    { matchId, cycleId, innings, over },
+  ) => {
     const balls = await Ball.find({ matchId, cycleId, innings, over })
       .sort({ seq: 1 })
       .lean();
     const missing = balls.filter((ball) => ball.commentarySource !== "ai");
     if (!missing.length) return;
 
-    const reply = await askModel(missing);
+    const reply = await askModel(missing, teams);
 
     for (const ball of missing) {
       const { sourceEventId } = ball;
@@ -171,7 +178,7 @@ export const createCommentator = (hub) => {
     const isOverDone = ball.isLegalDelivery && ball.ballInOver === 6;
     if (isOverDone || item.isLastOfInnings) {
       queue = queue
-        .then(() => writeOver(sourceMatchId, ball))
+        .then(() => writeOver(match, ball))
         .catch((error) => console.error(`Commentary: ${error.message}`));
     }
   };

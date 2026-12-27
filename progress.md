@@ -15,7 +15,7 @@ Last updated: 2026-12-27
 | M4 Predictions and leaderboard | Done | |
 | M5 Fan chat | Done | |
 | M6 AI commentary and Ask | Done | |
-| M7 Frontend | Not started | |
+| M7 Frontend | Built (React screens wired to the backend) | Review on a real phone, keyboard and screen-reader pass |
 | Deployment | Not started | |
 | README and architecture notes | Not started | |
 
@@ -42,7 +42,7 @@ Last updated: 2026-12-27
 4. [ ] Deploy, then run the 50-client test
 5. [x] Predictions and leaderboard
 6. [x] Ask the Match
-7. [ ] Frontend
+7. [x] Frontend (React screens; run with `npm run dev` in `frontend/`)
 8. [ ] README and architecture notes
 
 Good to have, after the above: two instances with Redis pub/sub, AI innings

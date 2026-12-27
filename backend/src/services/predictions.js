@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+
 import Ball from "../models/Ball.model.js";
 import Prediction from "../models/Prediction.model.js";
 import PredictionRound from "../models/PredictionRound.model.js";
@@ -15,6 +17,39 @@ export const pointsFor = (bucket, runs) => {
     BUCKETS.indexOf(bucket) - BUCKETS.indexOf(bucketOf(runs)),
   );
   return distance === 0 ? 10 : distance === 1 ? 3 : 0;
+};
+
+// Crowd for the demo, shown as simulated
+const SIMULATED_FANS = ["Rahul", "Priya", "Amit", "Neha", "Arjun"];
+
+// Random picks taken from a hash, so they never change and need no storage
+const simulatedBucket = (roundId, name) =>
+  BUCKETS[
+    createHash("sha1").update(`${roundId}${name}`).digest()[0] % BUCKETS.length
+  ];
+
+const getSimulatedRows = async (match) => {
+  const rounds = await PredictionRound.find({
+    matchId: match._id,
+    cycleId: match.cycleId,
+    status: "completed",
+    actualRuns: { $ne: null },
+  }).lean();
+
+  return SIMULATED_FANS.map((name) => {
+    const awarded = rounds.map((round) =>
+      pointsFor(simulatedBucket(round._id, name), round.actualRuns),
+    );
+
+    return {
+      userId: `simulated-${name}`,
+      name,
+      simulated: true,
+      points: awarded.reduce((sum, points) => sum + points, 0),
+      predictions: awarded.length,
+      exact: awarded.filter((points) => points === 10).length,
+    };
+  });
 };
 
 export const toRoundMessage = ({ cycleId, innings, over, status }) => ({
@@ -56,13 +91,26 @@ export const getStandings = async (match) => {
     { $limit: 50 },
   ]);
 
-  return rows.map((row, index) => ({
-    rank: index + 1,
+  const real = rows.map((row) => ({
     userId: String(row._id),
     name: row.user.name,
+    simulated: false,
     points: row.points,
     predictions: row.predictions,
+    exact: row.exact,
   }));
+
+  // On a tie, real fans come first
+  return [...real, ...(await getSimulatedRows(match))]
+    .sort(
+      (a, b) =>
+        b.points - a.points ||
+        b.exact - a.exact ||
+        a.simulated - b.simulated ||
+        a.name.localeCompare(b.name),
+    )
+    .slice(0, 50)
+    .map(({ exact: _exact, ...row }, index) => ({ rank: index + 1, ...row }));
 };
 
 // Scores one round. Safe to repeat, since only unscored predictions change.
