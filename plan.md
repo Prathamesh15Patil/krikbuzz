@@ -88,8 +88,9 @@ cannot read through Socket.IO's own protocol.
 
 ## 4. Agreed database model scope
 
-The core database has **six models**: 1. `User` 2. `Match` 3. `Ball`
-4. `PredictionRound` 5. `Prediction` 6. `ChatMessage`
+The core database has **seven models**: 1. `User` 2. `Match` 3. `Ball`
+4. `PredictionRound` 5. `Prediction` 6. `ChatMessage` 7. `Commentary`
+(AI lines per source delivery, kept across cycles)
 
 Do not create these initially: - `LeaderboardEntry`: calculate rankings by
 aggregating `Prediction.pointsAwarded`. Add a cache/model only if measured

@@ -124,6 +124,12 @@ const ballSchema = new mongoose.Schema(
       default: null,
       trim: true,
     },
+    // "template" marks a plain line used when the AI could not supply one
+    commentarySource: {
+      type: String,
+      enum: ["ai", "template", null],
+      default: null,
+    },
   },
   {
     timestamps: true,

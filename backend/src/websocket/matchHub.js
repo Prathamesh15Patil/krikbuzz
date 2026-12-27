@@ -3,10 +3,12 @@ import { WebSocketServer } from "ws";
 import {
   findBallsSince,
   findMatch,
+  findRecentChat,
   parseSince,
   toBallMessage,
   toMatchSummary,
 } from "../services/matchFeed.js";
+import { findOpenRound, toRoundMessage } from "../services/predictions.js";
 
 const PING_MS = 30000;
 
@@ -57,9 +59,18 @@ export const createMatchHub = (server) => {
       const current = await findMatch(match.code);
       send(fan, { type: "match", match: toMatchSummary(current) });
 
+      const chat = await findRecentChat(current);
+      for (const message of chat) send(fan, message);
+      const round = await findOpenRound(current);
+      if (round) send(fan, toRoundMessage(round));
+
       const { held } = fan;
       fan.held = null;
-      for (const message of held) send(fan, message);
+      const sentChat = new Set(chat.map((message) => message.id));
+      for (const message of held) {
+        if (message.type === "chat" && sentChat.has(message.id)) continue;
+        send(fan, message);
+      }
     } catch (error) {
       console.error(`WebSocket catch-up failed: ${error.message}`);
       socket.close(1011, "Catch-up failed");
@@ -89,5 +100,5 @@ export const createMatchHub = (server) => {
     wss.close();
   };
 
-  return { publish, close };
+  return { publish, broadcast, close };
 };

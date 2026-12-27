@@ -9,12 +9,12 @@ Last updated: 2026-12-27
 | Requirement | Status | Still to do |
 |---|---|---|
 | `GET /api/health` | Done | |
-| M1 Auth and roles | Mostly done | Admin-only route to protect (`simulate`) |
+| M1 Auth and roles | Done | |
 | M2 Live feed and scorecard | Done | |
 | M3 Realtime and reconnect | Built | 50-client test on the live link |
-| M4 Predictions and leaderboard | Models only | Everything else |
-| M5 Fan chat | Not started | |
-| M6 AI commentary and Ask | Not started | |
+| M4 Predictions and leaderboard | Done | |
+| M5 Fan chat | Done | |
+| M6 AI commentary and Ask | Done | |
 | M7 Frontend | Not started | |
 | Deployment | Not started | |
 | README and architecture notes | Not started | |
@@ -30,15 +30,18 @@ Last updated: 2026-12-27
 - [x] Matches and balls REST endpoints
 - [x] WebSocket at `/ws` with catch-up by `since`
 - [x] Manual testing of the current build in Postman (2026-12-27)
+- [x] Chat: rate limit, word list and Gemini moderation, live delivery
+- [x] AI commentary and simulated fan chat, one call per over, reused on
+  replay
 
 ## Next
 
-1. [ ] Commit the auth, match and WebSocket work
-2. [ ] Chat: `ChatMessage` model, endpoint, rate limit, moderation
-3. [ ] Admin `simulate` (pause and resume)
+1. [x] Commit the auth, match and WebSocket work
+2. [x] Chat and AI commentary
+3. [x] Admin `simulate` (pause and resume)
 4. [ ] Deploy, then run the 50-client test
-5. [ ] Predictions and leaderboard
-6. [ ] AI commentary and Ask the Match
+5. [x] Predictions and leaderboard
+6. [x] Ask the Match
 7. [ ] Frontend
 8. [ ] README and architecture notes
 
@@ -47,13 +50,17 @@ summary. Bonus: wicket notifications, offline scorecard, voice Ask.
 
 ## Open items
 
-- AI provider not chosen yet (needed for chat moderation).
+- Gemini sometimes answers slowly or with 503. After one retry, chat falls
+  back to the word list, and an over gets plain (non-AI) lines.
+- Rename the key in `.env` to `COMMENTORY_API_KEY` (all capitals) before
+  deploying, since Linux treats names as case sensitive.
 - The break between matches has not been timed on a running server.
 - `socket.io` is still listed in `backend/package.json` but unused.
 
 ## How to run
 
 Run these in `backend`. `.env` needs `MONGO_URI`, `JWT_SECRET` and `PORT`.
+AI features need `COMMENTORY_API_KEY` and `ASK_API_KEY` (`GEMINI_MODEL` is optional).
 The admin seed also needs `ADMIN_EMAIL` and `ADMIN_PASSWORD`.
 
 | Command | What it does |

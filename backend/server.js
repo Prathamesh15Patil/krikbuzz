@@ -2,6 +2,8 @@ import app from "./src/app.js";
 import connectDb from "./src/db/db.js";
 import { runSimulator } from "./src/ingestion/replayScheduler.js";
 import { createMatchHub } from "./src/websocket/matchHub.js";
+import { createCommentator } from "./src/services/commentary.js";
+import { createPredictionRounds } from "./src/services/predictions.js";
 import dotenv from "dotenv";
 
 dotenv.config();
@@ -28,8 +30,15 @@ const startServer = async () => {
   });
 
   const hub = createMatchHub(server);
+  app.locals.hub = hub;
+  const commentator = createCommentator(hub);
+  const predictions = createPredictionRounds(hub);
   runSimulator({
-    onDelivery: (_item, { ball, match }) => hub.publish(ball, match),
+    onDelivery: async (item, outcome) => {
+      await commentator.publish(item, outcome);
+      // Not awaited, so scoring never delays the next ball
+      predictions.onDelivery(item, outcome);
+    },
   });
 };
 

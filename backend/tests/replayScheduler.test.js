@@ -7,7 +7,12 @@ import { fileURLToPath } from "node:url";
 import dotenv from "dotenv";
 import mongoose from "mongoose";
 
-import { prepareMatch, runMatch } from "../src/ingestion/replayScheduler.js";
+import {
+  pauseSimulator,
+  prepareMatch,
+  resumeSimulator,
+  runMatch,
+} from "../src/ingestion/replayScheduler.js";
 import Ball from "../src/models/Ball.model.js";
 import Match from "../src/models/Match.model.js";
 
@@ -104,4 +109,20 @@ test("plays each fixture in turn, resumes, and cleans up the old cycle", async (
   // Only the match before the current one is kept
   assert.equal(await Ball.countDocuments({ cycleId: first.match.cycleId }), 0);
   assert.equal(await Ball.countDocuments(), 4);
+});
+
+test("saves nothing while paused and carries on after resume", async () => {
+  const current = await prepareMatch(files);
+  const start = current.match.lastSeq;
+  pauseSimulator();
+  let count = 0;
+  const running = runMatch({ ...current, delayMs: 0, onDelivery: () => (count += 1) });
+
+  await new Promise((resolve) => setTimeout(resolve, 1000));
+  assert.equal(count, 0);
+  assert.equal((await Match.findOne()).lastSeq, start);
+
+  resumeSimulator();
+  await running;
+  assert.equal(count, 4);
 });

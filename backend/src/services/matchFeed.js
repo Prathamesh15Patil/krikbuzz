@@ -1,5 +1,6 @@
 // What fans receive, shared by the REST API and the WebSocket
 import Ball from "../models/Ball.model.js";
+import ChatMessage from "../models/ChatMessage.model.js";
 import Match from "../models/Match.model.js";
 
 export const findMatch = (code) => Match.findOne({ code }).lean();
@@ -45,7 +46,30 @@ export const toBallMessage = (ball) => {
     })),
     isLegalDelivery: data.isLegalDelivery,
     commentary: data.commentary,
+    commentarySource: data.commentarySource,
   };
+};
+
+export const toChatMessage = (message) => ({
+  type: "chat",
+  simulated: false,
+  id: String(message._id),
+  name: message.name,
+  text: message.text,
+  createdAt: message.createdAt,
+});
+
+// The latest real messages of the current match, oldest first
+export const findRecentChat = async (match) => {
+  const messages = await ChatMessage.find({
+    matchId: match._id,
+    cycleId: match.cycleId,
+  })
+    .sort({ createdAt: -1 })
+    .limit(50)
+    .lean();
+
+  return messages.reverse().map(toChatMessage);
 };
 
 // Without since, only the current match. With it, every stored ball after it,

@@ -3,6 +3,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 
 import Ball from "../models/Ball.model.js";
+import ChatMessage from "../models/ChatMessage.model.js";
 import Match from "../models/Match.model.js";
 import Prediction from "../models/Prediction.model.js";
 import PredictionRound from "../models/PredictionRound.model.js";
@@ -15,6 +16,23 @@ const FIXTURES = ["1529297_rcbVSmi.json", "1529289_gtVSpbks.json"].map((name) =>
 );
 // Short enough that fans never wait 3 seconds for a ball between matches
 const BREAK_MS = 1000;
+
+// A pause ends by itself, so the demo cannot be left stopped
+const MAX_PAUSE_MS = 60000;
+let pausedUntil = 0;
+
+export const pauseSimulator = () => {
+  pausedUntil = Date.now() + MAX_PAUSE_MS;
+};
+
+export const resumeSimulator = () => {
+  pausedUntil = 0;
+};
+
+export const getSimulatorState = () => {
+  const paused = Date.now() < pausedUntil;
+  return { paused, resumesAt: paused ? new Date(pausedUntil) : null };
+};
 
 // Fresh state for the demo match: a new cycle of the given fixture
 const startCycle = async (file, previous) => {
@@ -63,6 +81,7 @@ export const prepareMatch = async (files) => {
   };
   await Promise.all([
     Ball.deleteMany(oldCycles),
+    ChatMessage.deleteMany(oldCycles),
     Prediction.deleteMany(oldCycles),
     PredictionRound.deleteMany(oldCycles),
   ]);
@@ -76,12 +95,13 @@ export const runMatch = async ({ match, file, delayMs, onDelivery }) => {
   const provider = createReplayProvider(file, match.replayState);
 
   for (let item = provider.next(); item; item = provider.next()) {
+    while (getSimulatorState().paused) await sleep(200);
     const outcome = await processDelivery(
       match.cycleId,
       item,
       provider.getPosition(),
     );
-    if (!outcome.duplicate) onDelivery(item, outcome);
+    if (!outcome.duplicate) await onDelivery(item, outcome);
     if (!item.isLastOfMatch) await sleep(delayMs);
   }
 };

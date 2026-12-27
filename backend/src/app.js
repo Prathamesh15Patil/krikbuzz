@@ -31,6 +31,9 @@ app.use("/api/auth", authRoutes);
 import matchRoutes from "./routes/match.route.js";
 app.use("/api/matches", matchRoutes);
 
+import chatRoutes from "./routes/chat.route.js";
+app.use("/api/matches", chatRoutes);
+
 // Sends every error as JSON instead of an HTML page.
 app.use((error, _req, res, next) => {
   if (res.headersSent) {

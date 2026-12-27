@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import dotenv from "dotenv";
+import jwt from "jsonwebtoken";
 import mongoose from "mongoose";
 import WebSocket from "ws";
 
@@ -121,4 +122,67 @@ test("refuses an unknown match", async () => {
   const socket = new WebSocket(`ws://${host}/ws?matchId=other`);
   const code = await new Promise((resolve) => socket.on("close", resolve));
   assert.equal(code, 1008);
+});
+
+test("ask needs a login and returns { answer }", async () => {
+  const realFetch = globalThis.fetch;
+  process.env.ASK_API_KEY = "test-key";
+  globalThis.fetch = async (url, options) => {
+    if (!String(url).includes("generativelanguage")) {
+      return realFetch(url, options);
+    }
+    const reply = { answerable: true, answer: "A is batting." };
+    return Response.json({
+      candidates: [{ content: { parts: [{ text: JSON.stringify(reply) }] } }],
+    });
+  };
+  const token = jwt.sign(
+    { userId: "u1", role: "fan" },
+    process.env.JWT_SECRET,
+  );
+  const ask = async (body, auth) => {
+    const res = await fetch(`http://${host}/api/matches/demo/ask`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...auth },
+      body: JSON.stringify(body),
+    });
+    return { status: res.status, data: await res.json() };
+  };
+  const auth = { Authorization: `Bearer ${token}` };
+
+  try {
+    assert.equal((await ask({ question: "Who?" })).status, 401);
+    assert.equal((await ask({}, auth)).status, 400);
+    const { status, data } = await ask({ question: "Who?" }, auth);
+    assert.equal(status, 200);
+    assert.deepEqual(data, { answer: "A is batting." });
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+});
+
+test("only an admin can pause and resume the simulator", async () => {
+  const simulate = async (role, body) => {
+    const token = jwt.sign({ userId: "u1", role }, process.env.JWT_SECRET);
+    const res = await fetch(`http://${host}/api/matches/demo/simulate`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...(role && { Authorization: `Bearer ${token}` }),
+      },
+      body: body && JSON.stringify(body),
+    });
+    return { status: res.status, data: await res.json() };
+  };
+
+  assert.equal((await simulate(null)).status, 401);
+  assert.equal((await simulate("fan", { action: "pause" })).status, 403);
+  assert.equal((await simulate("admin", { action: "stop" })).status, 400);
+  const paused = await simulate("admin", { action: "pause" });
+  assert.equal(paused.data.data.paused, true);
+  assert.ok(paused.data.data.resumesAt);
+  // No body resumes
+  const resumed = await simulate("admin");
+  assert.equal(resumed.status, 200);
+  assert.equal(resumed.data.data.paused, false);
 });
