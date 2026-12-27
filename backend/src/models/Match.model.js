@@ -2,6 +2,10 @@ import mongoose from "mongoose";
 
 const inningsScoreSchema = new mongoose.Schema(
   {
+    battingTeam: {
+      type: String,
+      default: null,
+    },
     runs: {
       type: Number,
       default: 0,
@@ -55,7 +59,10 @@ const matchSchema = new mongoose.Schema(
     },
     teams: {
       type: [String],
-      required: true,
+      validate: {
+        validator: (teams) => teams.length === 2,
+        message: "A match needs exactly two teams.",
+      },
     },
     venue: {
       type: String,

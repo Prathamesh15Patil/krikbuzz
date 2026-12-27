@@ -9,6 +9,11 @@ app.use(express.json());
 app.use(cookieParser());
 app.use(cors());
 
+// Health check required by the API contract
+app.get("/api/health", (_req, res) => {
+  res.json({ status: "ok" });
+});
+
 // Health check for Render and uptime monitors. No auth, reads state only.
 app.get("/health", (_req, res) => {
   const dbConnected = mongoose.connection.readyState === 1;

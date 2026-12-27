@@ -44,6 +44,9 @@ const predictionSchema = new mongoose.Schema(
 // One prediction per fan per round
 predictionSchema.index({ userId: 1, roundId: 1 }, { unique: true });
 
+// Scoring looks up every prediction for a round
+predictionSchema.index({ roundId: 1 });
+
 // Efficient leaderboard aggregation
 predictionSchema.index({ cycleId: 1, userId: 1 });
 

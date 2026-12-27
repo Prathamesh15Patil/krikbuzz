@@ -16,6 +16,11 @@ const ballSchema = new mongoose.Schema(
       required: true,
       min: 1,
     },
+    // Identifies the delivery at its provider, so a resent delivery is not stored twice
+    sourceEventId: {
+      type: String,
+      required: true,
+    },
     innings: {
       type: Number,
       required: true,
@@ -113,17 +118,25 @@ const ballSchema = new mongoose.Schema(
       type: Boolean,
       required: true,
     },
+    // Filled in asynchronously, after the delivery is saved and broadcast
+    commentary: {
+      type: String,
+      default: null,
+      trim: true,
+    },
   },
   {
     timestamps: true,
   },
 );
 
-// A delivery sequence must be unique within a match
-ballSchema.index({ matchId: 1, seq: 1 }, { unique: true });
+// A delivery sequence is unique within a replay cycle. Also serves catch-up reads.
+ballSchema.index({ matchId: 1, cycleId: 1, seq: 1 }, { unique: true });
 
-// Efficient retrieval of deliveries for a replay cycle
-ballSchema.index({ matchId: 1, cycleId: 1, seq: 1 });
+ballSchema.index(
+  { matchId: 1, cycleId: 1, sourceEventId: 1 },
+  { unique: true },
+);
 
 const Ball = mongoose.model("Ball", ballSchema);
 

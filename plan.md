@@ -1,9 +1,9 @@
 # Krikbuzz Live --- Project Plan
 
 **Assessment:** AccioJob India AI --- Full Stack Developer\
-**Stack:** MongoDB, Express, React, Node.js, Socket.IO\
-**Current priority:** Inspect and finalize backend models before
-controllers or routes.
+**Stack:** MongoDB, Express, React, Node.js, WebSocket (`ws`)\
+**Current priority:** Make the simulator meet the timing and sequence rules,
+then broadcast over WebSocket (see section 11).
 
 ## 1. Project overview
 
@@ -22,16 +22,27 @@ an external cricket data provider.
 
 ## 2. Match lifecycle and persistence policy
 
+The demo match is always live and loops forever, with at least one ball
+every 3 seconds.
+
 Run one active match at a time: 1. Replay MI vs RCB. 2. Process
 deliveries and serve predictions, leaderboard and chat. 3. Complete the
 match and settle outstanding predictions. 4. Broadcast final score and
-leaderboard. 5. Delete match-specific database records. 6. Initialize
-PBKS vs GT with a fresh cycle ID and replay it. 7. Repeat the fixtures.
+leaderboard. 5. Start PBKS vs GT with a fresh cycle ID. 6. Delete records
+older than the previous cycle. 7. Repeat the fixtures.
+
+Timing: the delay between deliveries is 2000 ms, which leaves room for
+saving within the 3-second limit. The break between innings or matches
+must also keep the gap between two balls under 3 seconds.
 
 Keep User accounts permanently and keep source JSON files unchanged.
-MongoDB stores only the active match's operational data. Cleanup must
-happen only after prediction scoring and final result broadcasts.
-Cleanup should be safe to retry.
+MongoDB stores the active cycle and the previous one, so the last
+scorecard, leaderboard and chat stay available. Cleanup must happen only
+after prediction scoring and final result broadcasts. Cleanup should be
+safe to retry.
+
+`seq` never restarts: it keeps increasing across cycles, so a client's
+last seen `seq` stays valid after a fixture change.
 
 Identity: - Permanent assessment-facing room/code: `demo`. - One
 permanent `Match` document for this room. - `sourceMatchId` identifies
@@ -57,7 +68,7 @@ A separate `MatchCycle` collection is not currently needed.
   Database                MongoDB + Mongoose      Persistent application
                                                   state
 
-  Realtime                Socket.IO               Ball updates,
+  Realtime                WebSocket (ws)          Ball updates,
                                                   leaderboard updates and
                                                   chat
 
@@ -71,19 +82,19 @@ A separate `MatchCycle` collection is not currently needed.
 Avoid extra infrastructure unless justified. Redis is optional and
 should be deferred until the single-instance implementation is reliable.
 
+Use the plain WebSocket protocol through `ws`, not Socket.IO. The contract
+is a WebSocket at `/ws` carrying JSON messages, which a plain client
+cannot read through Socket.IO's own protocol.
+
 ## 4. Agreed database model scope
 
-The proposed core database has **five models**: 1. `User.js` 2.
-`Match.js` 3. `Ball.js` 4. `PredictionRound.js` 5. `Prediction.js`
+The core database has **six models**: 1. `User` 2. `Match` 3. `Ball`
+4. `PredictionRound` 5. `Prediction` 6. `ChatMessage`
 
-Do not create these initially: - `Chat.js`: chat is realtime and uses a
-bounded in-memory recent-message buffer. It is authenticated,
-rate-limited, moderated and broadcast through Socket.IO. Messages
-disappear on server restart or match cleanup. - `LeaderboardEntry.js`:
-calculate rankings by aggregating `Prediction.pointsAwarded`. Add a
-cache/model only if measured performance requires it. - `MatchCycle.js`:
-the active replay is represented by `cycleId` on Match and associated
-records.
+Do not create these initially: - `LeaderboardEntry`: calculate rankings by
+aggregating `Prediction.pointsAwarded`. Add a cache/model only if measured
+performance requires it. - `MatchCycle`: the active replay is represented
+by `cycleId` on Match and associated records.
 
 ### User
 
@@ -107,8 +118,8 @@ Expected fields: - `code` (unique, `demo`) - `sourceMatchId` -
 `cycleId` - `cycleNumber` - `teams` - `venue` - `status`: `scheduled`,
 `live`, `paused`, `completed` - `currentInnings` - `score`:
 innings-specific runs, wickets, legal balls, overs and run rate -
-`lastSeq` - `replayState`: source innings/over/delivery position -
-`startedAt` - `completedAt`
+`lastSeq` (never reset) - `replayState`: source innings/over/delivery position -
+`startedAt` - `completedAt`. Each innings score also stores `battingTeam`.
 
 Initialize/update the existing `demo` document; do not create
 duplicates.
@@ -124,10 +135,12 @@ Expected fields: - `matchId` reference to Match - `cycleId` - `seq`
 `actualDelivery` (original source notation) - `batter`, `bowler`,
 `nonStriker` - `runs`: `batter`, `extras`, `total` - `extras`: byes,
 legbyes, wides, noballs, penalty; extend only if source requires it -
-`wickets`: player out, dismissal kind, fielders - `isLegalDelivery`
+`wickets`: player out, dismissal kind, fielders - `isLegalDelivery` -
+`sourceEventId` (provider's delivery identity) - `commentary` (filled in
+later, asynchronously)
 
-Indexes: - Unique `{ matchId, seq }`. - Retrieval index
-`{ matchId, cycleId, seq }`.
+Indexes: - Unique `{ matchId, cycleId, seq }`, also used for retrieval. -
+Unique `{ matchId, cycleId, sourceEventId }`.
 
 Cricket data rules: - `actual_delivery` is not a unique event
 identifier. A wide/no-ball may share displayed notation with another
@@ -148,9 +161,11 @@ Expected fields: - `matchId` - `cycleId` - `innings` - `over` -
 Unique index `{ cycleId, innings, over }`.
 
 The backend owns the prediction window and lock. A frontend timer is
-display-only. Do not pause the replay to wait for predictions; fit the
-prediction window into the replay schedule and lock at the correct over
-boundary.
+display-only. Do not pause the replay to wait for predictions.
+
+The round for over N opens when over N-1 starts and locks when over N
+starts, a window of about 12 seconds. The first over of each innings has
+no round, because no over comes before it.
 
 ### Prediction
 
@@ -168,6 +183,16 @@ Incorrect: 0 points.
 
 Scoring must be idempotent.
 
+### ChatMessage
+
+Purpose: stored fan chat.
+
+Expected fields: - `matchId` - `cycleId` - `userId` reference to User -
+`name` - `text` (length limited) - `createdAt`
+
+Index `{ cycleId, createdAt }` for recent messages. Only messages that pass
+moderation are stored.
+
 ## 5. Replay and event architecture
 
 Use a provider-agnostic event pipeline:
@@ -177,24 +202,27 @@ Use a provider-agnostic event pipeline:
     event.
 3.  Match event processor validates it, allocates sequence, calculates
     score changes, persists Ball and updates Match.
-4.  Socket publisher broadcasts the committed event to the `demo` room.
+4.  WebSocket publisher broadcasts the committed ball to every client of
+    the match.
 5.  AI commentary worker generates commentary asynchronously.
 
 A future external cricket API adapter should be able to feed the same
 event processor.
 
-MongoDB is the source of truth. Socket.IO transports events. React
+MongoDB is the source of truth. WebSocket transports events. React
 displays them and must not calculate authoritative scores, prediction
 locks or points.
 
-Reliability: - Simulator is independent of fan sessions and continues
-when all fans disconnect. - Persist replay position to resume after
-server restart. - Prevent multiple schedulers from processing the same
-delivery. - Persist delivery and update match state consistently. -
-Broadcast only after database commit. - Avoid duplicate sequence
-allocation and duplicate delivery writes. - An in-memory `setInterval`
-alone is insufficient for restart safety. - Implement single-instance
-correctness first; defer Redis/multi-instance coordination.
+Reliability: - The simulator starts inside the API server, so the live
+deployment is always playing and can broadcast. `dataFetch.js` stays as a
+console tool using the same scheduler; do not run both against one
+database. - It is independent of fan sessions and continues when all fans
+disconnect. - Persist replay position to resume after server restart. -
+Prevent multiple schedulers from processing the same delivery. - Persist
+delivery and update match state consistently. - Broadcast only after
+database commit, within 1 second to every client. - Avoid duplicate
+sequence allocation and duplicate delivery writes. - Implement
+single-instance correctness first; Redis pub/sub (G1) comes later.
 
 ## 6. Reconnection
 
@@ -207,7 +235,15 @@ WebSocket: `/ws?matchId=<id>&since=<seq>`
 Reconnect must retrieve all persisted events after `since`, deliver them
 in ascending sequence order, and transition to live events without a
 gap. Clients deduplicate by `seq`. Avoid the race caused by querying
-history before subscribing to live events.
+history before subscribing to live events: subscribe first, hold live
+balls while sending history, then send the held ones.
+
+When `since` is missing or 0, return the current cycle only. Otherwise
+return every stored ball after `since`. Each ball carries its `cycleId`,
+so a client can tell that the match changed.
+
+Every ball message is JSON with `"type": "ball"` and an integer `seq`.
+Score, commentary, leaderboard and chat updates use other `type` values.
 
 ## 7. Required API contract
 
@@ -239,7 +275,11 @@ history before subscribing to live events.
   `POST /api/matches/:id/simulate`           Admin-only simulator control
   ------------------------------------------------------------------------------
 
-Protect admin operations with server-side role middleware.
+In every route, `:id` accepts `demo` (the `Match.code`).
+
+Protect admin operations with server-side role middleware. The admin
+account is created from environment variables by a seed step.
+`simulate` pauses or resumes the replay.
 
 ## 8. Predictions and leaderboard
 
@@ -264,14 +304,15 @@ Protect admin operations with server-side role middleware.
 
 ### Chat
 
--   Per-match realtime chat through Socket.IO.
+-   Per-match realtime chat over the match WebSocket.
 -   Maximum 5 messages per user per 10 seconds.
 -   Authenticate users.
 -   Moderate before broadcast.
 -   Rejected abusive messages return HTTP 422 and are not broadcast.
--   REST and Socket.IO use the same validation/moderation service.
--   Keep a bounded in-memory recent-message buffer; no Chat collection
-    initially.
+-   Sending uses the REST endpoint; delivery to fans uses the WebSocket.
+-   Store accepted messages in `ChatMessage`.
+-   If the moderation model is unavailable, fall back to a word list rather
+    than accepting everything.
 -   Clearly label any simulated crowd messages.
 
 ### Commentary
@@ -281,10 +322,16 @@ Protect admin operations with server-side role middleware.
 -   Run asynchronously. AI latency/failure must not block ball
     persistence or broadcasting.
 -   Match continues if AI fails.
+-   Every ball gets a line. A ball every 2 seconds is about 30 requests a
+    minute, which free tiers may throttle, so use a template line built
+    from the ball data when the model is slow, limited or down.
+-   Send commentary as a separate message after the ball.
 
 ### Ask the Match
 
 -   Answer using stored match/delivery data.
+-   Compute statistics in code (top scorer, wickets, run rate). The model
+    only phrases the computed facts and never calculates them.
 -   Do not invent unavailable statistics.
 -   State clearly when information is unavailable.
 -   Generated commentary is not authoritative match data.
@@ -294,7 +341,7 @@ features work.
 
 ## 10. Frontend
 
-Build after backend APIs and socket events are testable.
+Build after backend APIs and WebSocket messages are testable.
 
 Screens/components: - Signup/login - Match Centre - Scoreboard and
 innings summary - Ball-by-ball feed - Prediction panel and lock state -
@@ -308,63 +355,36 @@ server-provided authoritative state.
 
 ## 11. Implementation phases
 
-### Phase 1 --- Inspect and finalize backend foundation
+Done: models reviewed, normalizer, replay provider, event processor and
+score updates, console scheduler with fixture switching.
 
--   Inspect repository, package configuration, ES module setup, DB
-    connection and current models.
--   Review the five proposed schemas against requirements.
--   Identify missing/redundant fields, validation and indexes.
--   Make only justified changes; do not rewrite working files without
-    reason.
--   Verify model imports and index creation.
+1.  Simulator fixes (to be done):
+    -   Break between matches under 3 seconds, so no gap is longer than
+        3 seconds for live fans. Currently 20 seconds.
+    -   `seq` continues across cycles instead of restarting at 1, so a
+        reconnect `since` stays valid after a fixture change.
+    -   Keep the previous cycle's balls, predictions and chat until the
+        next cycle has finished. Currently deleted as soon as the next
+        match starts.
+    -   Commit the simulator work (currently uncommitted).
+2.  WebSocket inside the server: broadcast, catch-up by `since`, start the
+    simulator with the server.
+3.  REST: matches, balls, contract tests.
+4.  Authentication and roles, admin `simulate`.
+5.  Deploy, and run the 50-client test against the live link.
+6.  Predictions and leaderboard.
+7.  Chat, rate limit and moderation.
+8.  AI commentary and Ask the Match.
+9.  Frontend.
+10. README and architecture notes, including how reconnect works, how
+    invented statistics are prevented and what breaks first at 100,000
+    fans.
 
-### Phase 2 --- Dataset normalization
+Commit after each step. Deploy again after each step from 6 onwards.
 
--   Inspect both actual JSON files.
--   Preserve source delivery order.
--   Normalize batter, bowler, non-striker, runs, extras and wickets.
--   Calculate legal-ball position correctly.
--   Assign application sequence numbers.
--   Validate totals, wickets and legal balls against source data.
--   Keep original files unchanged.
-
-### Phase 3 --- Match engine
-
--   Initialize Match and switch fixtures.
--   Implement replay provider and scheduler.
--   Implement event processing and score calculation.
--   Persist each delivery and update Match.
--   Broadcast committed ball events.
--   Verify both fixtures and innings.
-
-### Phase 4 --- Reconnection and reliability
-
--   REST catch-up by `since`.
--   WebSocket catch-up/live transition without gaps.
--   Test ordering, duplicates, disconnects and server restart recovery.
-
-### Phase 5 --- Authentication and fan features
-
--   Signup/login and JWT middleware.
--   Fan/admin role enforcement.
--   Prediction round lifecycle and submission.
--   Idempotent scoring.
--   Leaderboard aggregation and realtime updates.
-
-### Phase 6 --- Chat and AI
-
--   Chat rate limiting and moderation.
--   In-memory recent-message buffer.
--   Asynchronous commentary.
--   Grounded Ask the Match.
--   Optional innings summary if time allows.
-
-### Phase 7 --- Frontend, integration and deployment
-
--   Responsive Match Centre.
--   API and Socket.IO integration.
--   Full user-flow and error-state testing.
--   Deployment and architecture/demo walkthrough.
+Good to have, only after the above: Redis pub/sub across two instances
+(G1), AI innings summary with three highlights (G2). Bonus: wicket push
+notifications, offline PWA scorecard, voice Ask.
 
 ## 12. Acceptance checklist
 
@@ -374,7 +394,11 @@ server-provided authoritative state.
 -   [ ] Admin-only simulator endpoint rejects fans.
 -   [ ] Both fixtures replay in intended order.
 -   [ ] All 502 delivery events are processed in source order.
--   [ ] Every event has a unique increasing sequence.
+-   [ ] Every event has a unique sequence that keeps increasing across
+    matches.
+-   [ ] A ball arrives at least every 3 seconds, including between matches.
+-   [ ] 50 clients each receive every ball within 1 second on the live link.
+-   [ ] A plain WebSocket client can connect to `/ws`.
 -   [ ] Legal overs, runs, wickets and run rate are correct.
 -   [ ] Every delivery is persisted.
 -   [ ] Two clients receive the same committed live events.
@@ -389,7 +413,8 @@ server-provided authoritative state.
 -   [ ] Ask the Match refuses unsupported facts.
 -   [ ] Final predictions are scored and final results broadcast before
     cleanup.
--   [ ] Cleanup removes all records for the completed cycle.
+-   [ ] Cleanup removes records older than the previous cycle.
+-   [ ] Accepted chat messages are stored.
 -   [ ] Next fixture starts with a fresh cycle ID and clean match state.
 
 ## 13. Instructions for Claude
@@ -401,10 +426,10 @@ and explain important decisions.
     package files, DB connection and every existing model.
 2.  Treat this plan as the agreed product/architecture direction, but
     verify the actual code before assuming something exists.
-3.  Review the current five models (`User`, `Match`, `Ball`,
-    `PredictionRound`, `Prediction`) for correctness, redundancy,
+3.  Review the core models (`User`, `Match`, `Ball`,
+    `PredictionRound`, `Prediction`, `ChatMessage`) for correctness, redundancy,
     missing fields, validation and indexes.
-4.  Do not create `Chat`, `LeaderboardEntry` or `MatchCycle` models
+4.  Do not create `LeaderboardEntry` or `MatchCycle` models
     unless a concrete requirement emerges and the reason is explained
     first.
 5.  Do not blindly replace working code. Explain proposed changes and
@@ -428,9 +453,5 @@ and explain important decisions.
 
 ### Immediate task for Claude
 
-Start with Phase 1 only: - Inspect the existing backend structure and
-all current model files. - Review the schemas against this plan. -
-Report which fields/indexes should stay, change, be added or removed. -
-Explain mismatches between current code and this plan. - Do not start
-controllers or routes until the model review is complete and the user
-agrees with the proposed schema changes.
+Follow section 11 in order, one step at a time, and stop for review after
+each.
