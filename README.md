@@ -31,6 +31,9 @@ You can also sign up as a new fan.
 | M6 AI commentary and Ask the match            | Done                                    |
 | M7 Mobile UI, loading, empty and error states | Done; screen readers not tested         |
 | Bonus: voice "Ask the match"                  | Done, where the browser supports speech |
+| G2 AI innings summary with 3 highlights       | Done                                    |
+| G1 Redis pub/sub                              | Not done                                |
+| Push notifications, offline scorecard         | Not done                                |
 
 ## Features
 
@@ -115,11 +118,12 @@ You can also sign up as a new fan.
   Rankings, Ask AI and Log in.
 - The scorecard and stats are calculated in the browser from the balls.
 
-## Run locally
+## Setup
 
 Needs Node 22 and a MongoDB **replica set** (MongoDB Atlas works), because each
 delivery is saved in a transaction. Copy `backend/.env.example` to
-`backend/.env` and fill it in.
+`backend/.env` and fill it in. `frontend/.env.example` lists the optional
+frontend settings.
 
 ```bash
 cd backend
@@ -204,7 +208,6 @@ Balls of the current and previous match are kept.
 Commentary is requested once per two overs, off the live feed, saved per
 delivery and reused on every replay.
 
-
 ## Decisions
 
 - **Scoring:** 10 points for the right range, 3 for the range next to it.
@@ -230,6 +233,14 @@ and scoring, chat limits and moderation, commentary, and Ask guardrails. Tests
 that write data use their own databases and drop them, and Gemini is faked.
 
 Frontend checks: `npm run lint` and `npm run build`.
+
+## AI usage log
+
+| Tool                    | Used for                                                                                            |
+| ----------------------- | --------------------------------------------------------------------------------------------------- |
+| Claude Code             | Used for dev of backend, frontend, tests and documentation from my instructions, and ran the checks |
+| ChatGPT                 | The reference design image the UI follows                                                           |
+| Gemini (inside the app) | Commentary, innings summaries, crowd chat, moderation and Ask the match                             |
 
 How I worked: one milestone at a time, discussing the design before the code and
 testing as I went.
