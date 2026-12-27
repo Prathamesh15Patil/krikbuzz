@@ -16,8 +16,8 @@ Last updated: 2026-12-27
 | M5 Fan chat | Done | |
 | M6 AI commentary and Ask | Done | |
 | M7 Frontend | Built (React screens wired to the backend) | Review on a real phone, keyboard and screen-reader pass |
-| Deployment | Backend live on Render | Frontend on Vercel |
-| README and architecture notes | Not started | |
+| Deployment | API on Render, app on the custom domain | Contract routes on the app domain |
+| README and architecture notes | Done | |
 
 ## Done
 
@@ -43,7 +43,7 @@ Last updated: 2026-12-27
 5. [x] Predictions and leaderboard
 6. [x] Ask the Match
 7. [x] Frontend (React screens; run with `npm run dev` in `frontend/`)
-8. [ ] README and architecture notes
+8. [x] README and architecture notes
 
 Good to have, after the above: two instances with Redis pub/sub, AI innings
 summary. Bonus: wicket notifications, offline scorecard, voice Ask.
