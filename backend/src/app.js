@@ -43,6 +43,11 @@ app.use(
   ),
 );
 
+// Without a build here, the root address leads to the web app
+app.get("/", (_req, res) => {
+  res.redirect("https://krikbuzz.prathameshvibe.xyz/");
+});
+
 // Sends every error as JSON instead of an HTML page.
 app.use((error, _req, res, next) => {
   if (res.headersSent) {
