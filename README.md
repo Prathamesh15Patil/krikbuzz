@@ -4,36 +4,33 @@ A real-time, mobile-first cricket match centre: live score and ball-by-ball
 feed, over predictions with a leaderboard, moderated fan chat, AI commentary and
 "Ask the match".
 
-| What | Address |
-|---|---|
-| Web app | https://krikbuzz.prathameshvibe.xyz/ |
-| API and WebSocket | https://krikbuzz-xhgg.onrender.com |
+| What              | Address                              |
+| ----------------- | ------------------------------------ |
+| Web app           | https://krikbuzz.prathameshvibe.xyz/ |
+| API and WebSocket | https://krikbuzz-xhgg.onrender.com   |
 
 Design, data model and trade-offs are in [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Test logins
 
-| Role | Email | Password |
-|---|---|---|
-| Fan | `demo.fan@krikbuzz.test` | `KrikbuzzFan2026` |
+| Role | Email                    | Password          |
+| ---- | ------------------------ | ----------------- |
+| Fan  | `demo.fan@krikbuzz.test` | `KrikbuzzFan2026` |
 
 You can also sign up as a new fan.
 
 ## Feature status
 
-| Requirement | Status |
-|---|---|
-| M1 Auth and roles (fan, admin) | Done |
-| M2 Live feed and scorecard | Done |
-| M3 Realtime and replay on reconnect | Done, tested with 50 clients |
-| M4 Predictions and leaderboard | Done; none for a match's first over |
-| M5 Fan chat, rate limit, AI moderation | Done |
-| M6 AI commentary and Ask the match | Done |
-| M7 Mobile UI, loading, empty and error states | Done; screen readers not tested |
-| Bonus: voice "Ask the match" | Done, where the browser supports speech |
-| G2 AI innings summary with 3 highlights | Done |
-| G1 Redis pub/sub | Not done |
-| Push notifications, offline scorecard | Not done |
+| Requirement                                   | Status                                  |
+| --------------------------------------------- | --------------------------------------- |
+| M1 Auth and roles (fan, admin)                | Done                                    |
+| M2 Live feed and scorecard                    | Done                                    |
+| M3 Realtime and replay on reconnect           | Done, tested with 50 clients            |
+| M4 Predictions and leaderboard                | Done; none for a match's first over     |
+| M5 Fan chat, rate limit, AI moderation        | Done                                    |
+| M6 AI commentary and Ask the match            | Done                                    |
+| M7 Mobile UI, loading, empty and error states | Done; screen readers not tested         |
+| Bonus: voice "Ask the match"                  | Done, where the browser supports speech |
 
 ## Features
 
@@ -42,7 +39,6 @@ You can also sign up as a new fan.
 - Predict the runs in the next over (0-5, 6-10, 11+), with a live leaderboard
 - Fan chat with a rate limit and AI moderation
 - One line of AI commentary per ball
-- AI summary with 3 highlights when an innings ends
 - Ask the match, by typing or by voice (voice needs a browser with speech
   recognition, such as Chrome)
 - Admin pause and resume of the simulator
@@ -143,35 +139,35 @@ same match.
 
 ### Environment variables (`backend/.env`)
 
-| Name | Purpose |
-|---|---|
-| `MONGO_URI` | MongoDB connection string |
-| `JWT_SECRET` | Signs login tokens |
-| `COMMENTORY_API_KEY` | Gemini key for commentary and moderation |
-| `ASK_API_KEY` | Gemini key for Ask the match |
-| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Used by `seed:admin` |
-| `PORT` | Optional, default 3001 |
-| `REPLAY_DELAY_MS` | Optional, default 2000 |
-| `GEMINI_MODEL` | Optional, replaces the main model |
+| Name                            | Purpose                                  |
+| ------------------------------- | ---------------------------------------- |
+| `MONGO_URI`                     | MongoDB connection string                |
+| `JWT_SECRET`                    | Signs login tokens                       |
+| `COMMENTORY_API_KEY`            | Gemini key for commentary and moderation |
+| `ASK_API_KEY`                   | Gemini key for Ask the match             |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Used by `seed:admin`                     |
+| `PORT`                          | Optional, default 3001                   |
+| `REPLAY_DELAY_MS`               | Optional, default 2000                   |
+| `GEMINI_MODEL`                  | Optional, replaces the main model        |
 
 The frontend needs `VITE_API_URL` (no trailing slash) only when the API is on
 another address.
 
 ## API
 
-| Method and path | Access | Notes |
-|---|---|---|
-| `GET /api/health` | Public | `{ "status": "ok" }` |
-| `POST /api/auth/signup` | Public | `{ email, password, name }`, password of 8+ characters |
-| `POST /api/auth/login` | Public | Returns `{ token, user }` |
-| `GET /api/matches` | Public | The demo match has id `demo` |
-| `GET /api/matches/:id/balls?since=<seq>` | Public | `{ balls }` after `seq` |
-| `GET /api/matches/:id/leaderboard` | Public | |
-| `POST /api/matches/:id/predictions` | Fan | `{ innings, over, bucket }` |
-| `POST /api/matches/:id/chat` | Fan | `{ text }`, 422 if abusive, 429 if too fast |
-| `POST /api/matches/:id/ask` | Fan | `{ question }`, returns `{ answer }` |
-| `POST /api/matches/:id/simulate` | Admin | `{ action: "pause" or "resume" }` |
-| `WS /ws?matchId=<id>&since=<seq>` | Public | Every ball has `type: "ball"` and `seq` |
+| Method and path                          | Access | Notes                                                  |
+| ---------------------------------------- | ------ | ------------------------------------------------------ |
+| `GET /api/health`                        | Public | `{ "status": "ok" }`                                   |
+| `POST /api/auth/signup`                  | Public | `{ email, password, name }`, password of 8+ characters |
+| `POST /api/auth/login`                   | Public | Returns `{ token, user }`                              |
+| `GET /api/matches`                       | Public | The demo match has id `demo`                           |
+| `GET /api/matches/:id/balls?since=<seq>` | Public | `{ balls }` after `seq`                                |
+| `GET /api/matches/:id/leaderboard`       | Public |                                                        |
+| `POST /api/matches/:id/predictions`      | Fan    | `{ innings, over, bucket }`                            |
+| `POST /api/matches/:id/chat`             | Fan    | `{ text }`, 422 if abusive, 429 if too fast            |
+| `POST /api/matches/:id/ask`              | Fan    | `{ question }`, returns `{ answer }`                   |
+| `POST /api/matches/:id/simulate`         | Admin  | `{ action: "pause" or "resume" }`                      |
+| `WS /ws?matchId=<id>&since=<seq>`        | Public | Every ball has `type: "ball"` and `seq`                |
 
 Send the token as `Authorization: Bearer <token>`.
 
@@ -259,16 +255,17 @@ Frontend checks: `npm run lint` and `npm run build`.
 ## Not done
 
 - Redis pub/sub across two instances
+- AI innings summary
 - Push notifications and offline (PWA) scorecard
 - Full keyboard and screen-reader testing
 
 ## AI usage log
 
-| Tool | Used for |
-|---|---|
-| Claude Code | Wrote most of the backend, frontend, tests and documentation from my instructions, and ran the checks |
-| ChatGPT | The reference design image the UI follows |
-| Gemini (inside the app) | Commentary, crowd chat, moderation and Ask the match |
+| Tool                    | Used for                                                                                              |
+| ----------------------- | ----------------------------------------------------------------------------------------------------- |
+| Claude Code             | Wrote most of the backend, frontend, tests and documentation from my instructions, and ran the checks |
+| ChatGPT                 | The reference design image the UI follows                                                             |
+| Gemini (inside the app) | Commentary, crowd chat, moderation and Ask the match                                                  |
 
 How I worked: one milestone at a time, discussing the design before the code and
 testing as I went.
